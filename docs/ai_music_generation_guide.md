@@ -1,6 +1,6 @@
-# AI Music Generation: Open-Source
+# Electronic AI Music Generation: Open-Source
 
-This document provides a comprehensive overview of the AI models powering platforms like Suno, explores open-source alternatives available for fine-tuning, and outlines a practical workflow for using your own audio tracks to generate enhanced or new music (Audio-to-Audio).
+This document provides a comprehensive overview of the AI models powering platforms like Suno, explores open-source alternatives available for fine-tuning, and outlines a practical workflow for using your own audio tracks to generate enhanced or new electronic music (Audio-to-Audio). By focusing on electronic genres, it is easier to achieve consistent, high-fidelity results.
 
 ---
 
@@ -61,14 +61,14 @@ AI models work best when they aren't overwhelmed by a messy mix. Before fine-tun
 
 ### Phase 2: Fine-Tuning the Model (Training)
 If you want the AI to learn your specific "sound":
-1. Gather a dataset of your best tracks (stems and full mixes).
+1. Gather a dataset of your best electronic tracks (stems and full mixes).
 2. Segment them into 30-second chunks.
 3. Use **Stable Audio Open** or **MusicGen**. 
-4. Train a LoRA (Low-Rank Adaptation) on your audio chunks. This teaches the model the specific timbres, drum textures, and mixing styles you prefer.
+4. Train a LoRA (Low-Rank Adaptation) on your audio chunks. This teaches the model the specific synthesizer timbres, drum machine textures, and electronic mixing styles you prefer.
 
 ### Phase 3: Audio-to-Audio Generation (Enhancement)
 Once you have your separated stems and chosen model, you can perform several enhancements:
-1. **Melody Re-arrangement:** Feed your isolated vocal or synth melody into `MusicGen-Melody`. Prompt the AI to generate a "high-end pop production" or "heavy electronic beat" underneath your existing melody.
+1. **Melody Re-arrangement:** Feed your isolated synth melody into `MusicGen-Melody`. Prompt the AI to generate a "high-end pure electronic production" or "heavy techno beat" underneath your existing melody.
 2. **Style Transfer:** Use your full track as the base audio in `Stable Audio Open`, add a text prompt describing the exact vibe you want to shift it towards, and let the diffusion model "denoise" it into a new style while retaining the original tempo and structure.
 3. **Inpainting / Continuation:** Use **VampNet** if you have a great 8-bar loop but don't know how to finish the song. Feed the loop into the model and ask it to generate the next 32 bars.
 

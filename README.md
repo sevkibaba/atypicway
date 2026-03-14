@@ -1,7 +1,7 @@
 # AI Music Creation Studio (AtypicWay)
 
 ## Overview
-The goal of this repository is to build a locally running application designed to streamline and enhance the music creation process. The primary focus is to allow users to draw inspiration from an existing reference track and organically build a full arrangement using state-of-the-art local AI audio models.
+The goal of this repository is to build a locally running application designed to streamline and enhance the electronic music creation process. The primary focus is to allow users to draw inspiration from an existing reference track and organically build a full electronic music arrangement using state-of-the-art local AI audio models. By focusing specifically on electronic genres, the tool can better ensure cohesive, rhythmic, and stylistically accurate results.
 
 ## Core Workflow (Phase I)
 1. **Reference Input:** The user provides an initial audio track to act as the seed of inspiration.
@@ -20,7 +20,7 @@ The goal of this repository is to build a locally running application designed t
 
 ## Phase III: AI Mix & Master
 - **Stem Folder Processing:** Provide the system with a designated folder containing your final curated stems.
-- **Multi-Render Output:** The app automatically processes, mixes, and masters the tracks to generate 5 distinct, high-quality audio renders (e.g., Club Master, Warm Vintage, Lo-Fi, Dynamic, and Radio Ready). This gives the user immediate, diverse sonic perspectives of the finished song.
+- **Multi-Render Output:** The app automatically processes, mixes, and masters the tracks to generate 5 distinct, high-quality electronic audio renders (e.g., Tech House Club Master, Warm Analog Synth, Minimal Techno, Dynamic EDM, and Radio Ready). This gives the user immediate, diverse sonic perspectives of the finished song tailored for electronic genres.
 
 ---
 

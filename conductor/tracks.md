@@ -4,5 +4,5 @@ This file tracks all major tracks for the project. Each track has its own detail
 
 ---
 
-- [ ] **Track: Extract stems from a reference track**
+- [~] **Track: Extract stems from a reference track**
   *Link: [./tracks/extract_stems_20260314/](./tracks/extract_stems_20260314/)*

@@ -2,7 +2,7 @@
 
 ## Phase 1: Project Scaffolding and Environment Setup
 
-- [ ] **Task: Initialize Python Project**
+- [~] **Task: Initialize Python Project**
     - [ ] Create `pyproject.toml` and configure dependencies (e.g., `librosa`, `torch`, `demucs`).
     - [ ] Set up a virtual environment and verify installations.
 - [ ] **Task: Basic CLI Structure**
