@@ -27,5 +27,8 @@ dev = [
     "mypy",
 ]
 
+[project.scripts]
+atypicway = "atypicway.cli:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/atypicway"]
