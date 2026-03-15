@@ -12,9 +12,9 @@
 
 ## Phase 2: Core Extraction and Musical Intelligence Logic Implementation
 
-- [ ] **Task: Implement Audio Loading**
-    - [ ] Write tests for audio file validation and loading (Red Phase).
-    - [ ] Implement robust loading logic for WAV, MP3, and FLAC (Green Phase).
+- [x] **Task: Implement Audio Loading** (9451fc7)
+    - [x] Write tests for audio file validation and loading (Red Phase).
+    - [x] Implement robust loading logic for WAV, MP3, and FLAC (Green Phase).
 - [ ] **Task: BPM and Musical Key Detection**
     - [ ] Write tests for BPM and musical key detection (Red Phase).
     - [ ] Integrate `madmom` or `essentia` for high-precision beat and key detection (Green Phase).
