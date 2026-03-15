@@ -11,11 +11,13 @@
 
 ## 3. Libraries & Dependencies
 - **Torchaudio:** Standard library for audio-to-tensor operations and basic audio processing.
-- **Librosa:** For feature extraction, BPM detection, and musical analysis.
-- **Madmom / Essentia:** Specialized libraries for high-precision beat tracking and musical key detection.
+- **Librosa:** Primary library for feature extraction, BPM detection, and musical analysis (including key detection).
 - **Scikit-learn:** For clustering and arrangement analysis (structural change detection).
 - **Transformers:** HuggingFace library for handling pre-trained models and model weights.
 - **Click / Typer:** For building a robust, feature-rich CLI with clear help text and argument parsing.
+
+### Note: 2026-03-15
+Switched to using librosa as the primary library for BPM and musical key detection to simplify environment setup and ensure compatibility with modern Python versions on macOS (M-Series). Specialized libraries like Madmom or Essentia are deferred unless higher precision is explicitly required.
 
 ## 4. Environment & Tooling
 - **Conda / venv:** For managing Python environments and dependencies.
