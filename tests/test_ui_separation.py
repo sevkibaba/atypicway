@@ -50,8 +50,8 @@ def test_ui_separation_wiring(temp_audio_file):
         mock_save.assert_called_once()
         
         # Verify returns
-        # outputs = [full_stems (6), segments (6*12=72), bpm_str, key_str, session_list_update, reference_audio_update, gen_part_selection, stem_galleries (6), all_vars_gallery, gen_status]
-        assert len(outputs) == 91
+        # outputs = [full_stems (6), segments (6*12=72), bpm_str, key_str, session_list_update, reference_audio_update, gen_part_selection, variation_state, gen_status]
+        assert len(outputs) == 85
         # Check a few gr.update objects
         assert isinstance(outputs[0], dict) # gr.update returns a dict
         assert outputs[0]['visible'] == True
@@ -63,10 +63,8 @@ def test_ui_separation_wiring(temp_audio_file):
         assert isinstance(outputs[81], dict) # reference_audio update
         assert outputs[81]['value'] == expected_dest
         assert isinstance(outputs[82], dict) # gen_part_selection update
-        # Galleries (gr.update objects)
-        assert isinstance(outputs[83], dict) 
-        assert outputs[83]['value'] == []
-        assert outputs[90] == "Session loaded."
+        assert isinstance(outputs[83], list) # variation_state (empty list in mock)
+        assert outputs[84] == "Session loaded."
         
     # Clean up
     shutil.rmtree(f"input/{unique_name}", ignore_errors=True)
@@ -108,14 +106,14 @@ def test_ui_separation_redundancy(temp_audio_file):
         mock_save.assert_not_called()
         
         # Verify returns match metadata
-        assert len(outputs) == 91
+        assert len(outputs) == 85
         assert outputs[78] == "BPM: 140.00"
         assert outputs[79] == "Key: Am"
         assert outputs[80]['value'] == unique_name
         assert outputs[81]['value'] is not None
         assert isinstance(outputs[82], dict) # gen_part_selection update
-        assert isinstance(outputs[83], dict) # gallery update
-        assert outputs[90] == "Session loaded."
+        assert isinstance(outputs[83], list) # variation_state
+        assert outputs[84] == "Session loaded."
         
     # Clean up output dir created in test
     shutil.rmtree(f"input/{unique_name}", ignore_errors=True)
