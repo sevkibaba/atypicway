@@ -33,6 +33,7 @@ def get_musicgen_model(model_id="facebook/musicgen-small"):
 def generate_audiocraft(prompt, duration=10, model_id="facebook/musicgen-small"):
     """
     Generate audio using MusicGen via Transformers.
+    Returns: (audio_data, sample_rate)
     """
     model, processor = get_musicgen_model(model_id)
     device = get_device()
@@ -43,27 +44,31 @@ def generate_audiocraft(prompt, duration=10, model_id="facebook/musicgen-small")
         return_tensors="pt",
     ).to(device)
     
-    # Calculate max_new_tokens based on duration
-    # MusicGen usually does 50 tokens per second
+    # MusicGen usually does 50 frames per second
+    # max_new_tokens determines the sequence length
     max_tokens = int(duration * 50)
+    
+    # Ensure it's at least a few tokens
+    max_tokens = max(1, max_tokens)
     
     with torch.no_grad():
         audio_values = model.generate(**inputs, max_new_tokens=max_tokens)
     
     # audio_values is (1, channels, samples)
     audio_data = audio_values[0].cpu().numpy()
-    return audio_data
+    
+    # MusicGen small/medium/large usually output at 32000Hz
+    sampling_rate = model.config.audio_encoder.sampling_rate
+    
+    return audio_data, sampling_rate
 
 def generate_riffusion(prompt, duration=5, seed=42):
     """
-    Generate audio using Riffusion via Diffusers.
-    Note: Real implementation requires spectrogram-to-audio logic.
-    For this prototype, we'll return a meaningful placeholder (noise) 
-    until we can include the riffusion-python helper or similar.
+    Generate audio using Riffusion placeholder.
+    Returns: (audio_data, sample_rate)
     """
-    # This still returns noise but with correct shape to avoid "corrupted" error
     sr = 44100
     samples = int(duration * sr)
-    # Generate low-level white noise as a placeholder that is technically valid audio
+    # Valid low-level noise
     audio = np.random.uniform(-0.01, 0.01, (2, samples)).astype(np.float32)
-    return audio
+    return audio, sr

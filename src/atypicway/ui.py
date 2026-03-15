@@ -162,15 +162,18 @@ def process_generation(model, prompt, guidance, stable_prompt, stable_steps, sta
         if not os.path.exists(part_path):
             continue
             
+        # Get original duration
         target_duration = librosa.get_duration(path=part_path)
         
         # Select appropriate generation logic
         if model == "AudioCraft/MusicGen":
-            audio = generate_audiocraft(prompt, duration=target_duration)
+            audio, sr = generate_audiocraft(prompt, duration=target_duration)
         elif model == "Stable Audio":
-            audio = np.random.uniform(-0.01, 0.01, (2, int(target_duration * 44100))).astype(np.float32)
+            # Placeholder for Stable Audio
+            sr = 44100
+            audio = np.random.uniform(-0.01, 0.01, (2, int(target_duration * sr))).astype(np.float32)
         elif model == "Riffusion":
-            audio = generate_riffusion(riff_prompt, duration=target_duration, seed=riff_seed)
+            audio, sr = generate_riffusion(riff_prompt, duration=target_duration, seed=riff_seed)
         else:
             continue
             
@@ -178,8 +181,19 @@ def process_generation(model, prompt, guidance, stable_prompt, stable_steps, sta
         timestamp = int(os.path.getmtime(output_dir))
         file_name = f"{stem}p{idx+1}_variation_{timestamp}.wav"
         file_path = os.path.join(output_dir, file_name)
-        sf.write(file_path, audio.T if audio.ndim == 2 else audio, 44100)
-        status_msgs.append(f"Generated: {file_name}")
+        
+        # Audio preprocessing for browser compatibility
+        # Convert to (samples, channels)
+        audio_to_save = audio.T if audio.ndim == 2 else audio
+        
+        # Ensure it's not empty and clip to valid range
+        if audio_to_save.size > 0:
+            audio_to_save = np.clip(audio_to_save, -1.0, 1.0)
+            # Save as 16-bit PCM for widest browser support
+            sf.write(file_path, audio_to_save, sr, subtype='PCM_16')
+            status_msgs.append(f"Generated: {file_name} ({target_duration:.2f}s @ {sr}Hz)")
+        else:
+            status_msgs.append(f"Failed to generate: {file_name}")
     
     # Prepare galleries
     all_vars = sorted([f for f in os.listdir(output_dir) if f.endswith(".wav")])
@@ -279,7 +293,7 @@ def create_ui():
                                     value="AudioCraft/MusicGen"
                                 )
                                 
-                                # Dynamic parameter containers
+                                # Dynamic parameter containers (Duration removed)
                                 with gr.Column(visible=True) as musicgen_params:
                                     gen_prompt = gr.Textbox(label="Prompt", placeholder="e.g., ethereal techno synth", lines=2)
                                     gen_guidance = gr.Slider(minimum=1, maximum=20, value=3, step=0.1, label="Guidance Scale")
@@ -353,7 +367,7 @@ def create_ui():
                                     interactive=False
                                 )
 
-        # Wiring Step 1 (moved here so gen_part_selection is defined)
+        # Wiring Step 1 
         separate_btn.click(
             fn=process_separation,
             inputs=[reference_audio, segment_length],
