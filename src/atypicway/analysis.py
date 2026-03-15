@@ -29,13 +29,13 @@ def analyze_key(file_path):
     strongest_note_idx = np.argmax(mean_chroma)
     return notes[strongest_note_idx]
 
-def analyze_structure(file_path, n_segments=None, bpm=None):
+def analyze_structure(file_path, bars_per_segment=8, bpm=None):
     """
     Analyze the structure of an audio track to identify segments.
-    Aligns boundaries with musical bars based on BPM.
+    Aligns boundaries with musical bars based on BPM and user-defined bar length.
     Args:
         file_path (str): Path to the audio file.
-        n_segments (int): Number of segments (not used for bar-aligned version).
+        bars_per_segment (int): Number of bars per segment for snapping.
         bpm (float): BPM of the track. If None, it will be analyzed.
     Returns:
         list: Times of segment boundaries in seconds.
@@ -54,14 +54,16 @@ def analyze_structure(file_path, n_segments=None, bpm=None):
     mfcc = librosa.feature.mfcc(y=y, sr=sr)
     
     # Use agglomerative clustering to get rough boundaries first
-    n_suggested = 15 if n_segments is None else n_segments
+    # We'll suggest a number of segments based on total bars / bars_per_segment
+    duration = librosa.get_duration(y=y, sr=sr)
+    total_bars = duration / bar_length
+    n_suggested = max(1, int(total_bars / bars_per_segment))
+    
     rough_boundaries = librosa.segment.agglomerative(mfcc, n_suggested)
     rough_times = librosa.frames_to_time(rough_boundaries, sr=sr)
     
-    # Align rough boundaries to the nearest 8-bar or 16-bar interval
-    # Musical changes often occur at 8, 16, 24, 32... bars
-    # We'll snap each rough boundary to the nearest 8-bar multiple
-    eight_bar_length = bar_length * 8
+    # Snap each rough boundary to the nearest bar multiple
+    segment_length = bar_length * bars_per_segment
     
     aligned_times = set()
     aligned_times.add(0.0) # Start
@@ -69,11 +71,10 @@ def analyze_structure(file_path, n_segments=None, bpm=None):
     for t in rough_times:
         if t < 1.0: # Skip the very beginning
             continue
-        # Find nearest 8-bar boundary
-        bar_multiple = round(t / eight_bar_length)
-        aligned_t = bar_multiple * eight_bar_length
+        # Find nearest segment boundary
+        multiple = round(t / segment_length)
+        aligned_t = multiple * segment_length
         # Ensure it's within audio duration
-        duration = librosa.get_duration(y=y, sr=sr)
         if aligned_t < duration:
             aligned_times.add(aligned_t)
             

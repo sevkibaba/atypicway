@@ -1,9 +1,44 @@
 import gradio as gr
+import os
+import numpy as np
+from atypicway.analysis import analyze_bpm, analyze_key, analyze_structure
+from atypicway.separation import separate_stems
+from atypicway.output import save_output
+
+def process_separation(audio_path, segment_bars):
+    """
+    UI callback for stem separation and analysis.
+    """
+    if audio_path is None:
+        return None, "No file uploaded.", ""
+    
+    # 1. Analyze
+    bpm = analyze_bpm(audio_path)
+    key = analyze_key(audio_path)
+    # segment_bars is used to align structure boundaries
+    struct = analyze_structure(audio_path, bars_per_segment=segment_bars, bpm=bpm)
+    
+    # 2. Separate
+    stems = separate_stems(audio_path)
+    
+    # 3. Save & Prepare for Gallery
+    output_dir = "output/ui_session"
+    # samplerate 44100 is standard for the models used
+    save_output(output_dir, stems, {'bpm': bpm, 'key': key, 'boundaries': struct}, 44100)
+    
+    # Return gallery items (list of (path, label))
+    gallery_items = []
+    full_stems_dir = os.path.join(output_dir, "full_stems")
+    for stem_name in stems.keys():
+        stem_path = os.path.join(full_stems_dir, f"{stem_name}.wav")
+        if os.path.exists(stem_path):
+            gallery_items.append((stem_path, stem_name))
+            
+    return gallery_items, f"BPM: {bpm:.2f}", f"Key: {key}"
 
 def create_ui():
     """
     Creates and returns the Gradio UI for AtypicWay.
-    Implements a left-to-right processing pipeline with dynamic parameter updates.
     """
     with gr.Blocks(title="AtypicWay - AI Music Creation Studio") as demo:
         gr.Markdown("# AtypicWay - AI Music Creation Studio")
@@ -16,7 +51,6 @@ def create_ui():
                     with gr.Column(scale=1):
                         reference_audio = gr.Audio(label="Reference Track", type="filepath")
                         
-                        # Added stem segment length control
                         segment_length = gr.Slider(
                             minimum=1, maximum=32, value=8, step=1, 
                             label="Stem Segment Length (Bars)",
@@ -24,10 +58,13 @@ def create_ui():
                         )
                         
                         separate_btn = gr.Button("Separate Stems", variant="primary")
+                        
+                        with gr.Row():
+                            output_bpm = gr.Label(label="Detected BPM")
+                            output_key = gr.Label(label="Detected Key")
                     
                     with gr.Column(scale=2):
                         gr.Markdown("#### Extracted Stems")
-                        # gr.Gallery is read-only for display
                         stems_gallery = gr.Gallery(
                             label="Stems", 
                             show_label=False, 
@@ -38,6 +75,13 @@ def create_ui():
                             height="auto",
                             interactive=False
                         )
+                
+                # Wire Step 1
+                separate_btn.click(
+                    fn=process_separation,
+                    inputs=[reference_audio, segment_length],
+                    outputs=[stems_gallery, output_bpm, output_key]
+                )
                 
             # Step 2: Stem Generation & Iteration
             with gr.Tab("2. Stem Generation", id=1):
@@ -53,7 +97,6 @@ def create_ui():
                             value="AudioCraft/MusicGen"
                         )
                         
-                        # Dynamic parameter containers
                         with gr.Column(visible=True) as musicgen_params:
                             gen_prompt = gr.Textbox(label="Prompt", placeholder="e.g., ethereal techno synth")
                             gen_duration = gr.Slider(minimum=1, maximum=30, value=10, step=1, label="Duration (s)")
@@ -110,7 +153,6 @@ def create_ui():
                             interactive=False
                         )
 
-        # Dynamic parameter visibility logic
         def update_gen_params(model):
             return {
                 musicgen_params: gr.update(visible=(model == "AudioCraft/MusicGen")),
