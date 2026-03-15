@@ -2,26 +2,32 @@
 
 ## Phase 1: Project Scaffolding and Environment Setup
 
-- [~] **Task: Initialize Python Project**
-    - [ ] Create `pyproject.toml` and configure dependencies (e.g., `librosa`, `torch`, `demucs`).
-    - [ ] Set up a virtual environment and verify installations.
+- [x] **Task: Initialize Python Project** (129fdbf)
+    - [x] Create `pyproject.toml` and configure dependencies (e.g., `librosa`, `torch`, `demucs`).
+    - [x] Set up a virtual environment and verify installations.
 - [ ] **Task: Basic CLI Structure**
     - [ ] Implement a minimal CLI using `argparse` or `click`.
     - [ ] Define the `extract` command with a placeholder for extraction logic.
 - [ ] **Task: Conductor - User Manual Verification 'Phase 1: Project Scaffolding and Environment Setup' (Protocol in workflow.md)**
 
-## Phase 2: Core Extraction Logic Implementation
+## Phase 2: Core Extraction and Musical Intelligence Logic Implementation
 
 - [ ] **Task: Implement Audio Loading**
     - [ ] Write tests for audio file validation and loading (Red Phase).
     - [ ] Implement robust loading logic for WAV, MP3, and FLAC (Green Phase).
+- [ ] **Task: BPM and Musical Key Detection**
+    - [ ] Write tests for BPM and musical key detection (Red Phase).
+    - [ ] Integrate `madmom` or `essentia` for high-precision beat and key detection (Green Phase).
+- [ ] **Task: Arrangement and Structure Analysis**
+    - [ ] Write tests to verify the identification of musical sections (e.g., verse, chorus) (Red Phase).
+    - [ ] Implement structural change detection using `scikit-learn` and clustering of spectral features (Green Phase).
 - [ ] **Task: Integrate Source Separation Model**
     - [ ] Write a test to verify the existence and availability of the separation model (e.g., Demucs) (Red Phase).
     - [ ] Implement the integration and inference logic, ensuring local execution and optimization for macOS (Green Phase).
 - [ ] **Task: Implement Stem Saving and Output Management**
-    - [ ] Write tests to verify the directory structure and file naming for extracted stems (Red Phase).
-    - [ ] Implement the logic to save stems as separate files in a structured output folder (Green Phase).
-- [ ] **Task: Conductor - User Manual Verification 'Phase 2: Core Extraction Logic Implementation' (Protocol in workflow.md)**
+    - [ ] Write tests to verify the directory structure and metadata saving for stems and analysis (Red Phase).
+    - [ ] Implement the logic to save stems and a metadata JSON file in the output folder (Green Phase).
+- [ ] **Task: Conductor - User Manual Verification 'Phase 2: Core Extraction and Musical Intelligence Logic Implementation' (Protocol in workflow.md)**
 
 ## Phase 3: Final Verification and Integration
 
