@@ -9,14 +9,21 @@ from atypicway.output import save_output
 
 MAX_SEGMENTS = 12
 
+def get_session_list():
+    """List all available sessions from the output directory."""
+    if not os.path.exists("output"):
+        return []
+    # Filter for directories only
+    return [d for d in os.listdir("output") if os.path.isdir(os.path.join("output", d))]
+
 def process_separation(audio_path, segment_bars):
     """
     UI callback for stem separation and analysis.
-    Returns: [full_stems... (6), stem1_segs... (12), ..., stem6_segs... (12), BPM, Key]
-    Total outputs: 6 + 6*12 + 2 = 80
+    Returns: [full_stems... (6), stem1_segs... (12), ..., stem6_segs... (12), BPM, Key, updated session_list]
+    Total outputs: 6 + 6*12 + 2 + 1 = 81
     """
     if audio_path is None:
-        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["No file uploaded.", ""]
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["No file uploaded.", "", gr.update()]
     
     # 0. Prepare Folder Structure
     track_filename = os.path.basename(audio_path)
@@ -76,7 +83,30 @@ def process_separation(audio_path, segment_bars):
             else:
                 segment_updates.append(gr.update(value=None, visible=False))
             
-    return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}"]
+    # Session list update
+    session_update = gr.update(choices=get_session_list(), value=track_name)
+            
+    return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}", session_update]
+
+def load_session(track_name):
+    """Load an existing session's results."""
+    if not track_name:
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["", "", gr.update()]
+    
+    input_dir = os.path.join("input", track_name)
+    output_dir = os.path.join("output", track_name)
+    
+    # We need to find the original track path in input_dir
+    audio_path = None
+    if os.path.exists(input_dir):
+        files = [f for f in os.listdir(input_dir) if f.endswith((".wav", ".mp3", ".flac"))]
+        if files:
+            audio_path = os.path.join(input_dir, files[0])
+            
+    if not audio_path:
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["File missing.", "", gr.update()]
+        
+    return process_separation(audio_path, 8) # segment_bars doesn't matter much for loading existing metadata
 
 def create_ui():
     """
@@ -85,137 +115,150 @@ def create_ui():
     with gr.Blocks(title="AtypicWay - AI Music Creation Studio") as demo:
         gr.Markdown("# AtypicWay - AI Music Creation Studio")
         
-        with gr.Tabs() as tabs:
-            # Step 1: Track Loading & Stem Separation
-            with gr.Tab("1. Reference & Separation", id=0):
-                gr.Markdown("### Step 1: Load Track & Separate Stems")
-                with gr.Row():
-                    with gr.Column(scale=1):
-                        reference_audio = gr.Audio(label="Reference Track", type="filepath")
-                        
-                        segment_length = gr.Slider(
-                            minimum=1, maximum=32, value=8, step=1, 
-                            label="Stem Segment Length (Bars)",
-                            info="Length of segments to split stems into (aligned to musical boundaries)."
-                        )
-                        
-                        separate_btn = gr.Button("Separate Stems", variant="primary")
-                        
-                        with gr.Row():
-                            output_bpm = gr.Label(label="Detected BPM")
-                            output_key = gr.Label(label="Detected Key")
-                    
-                    with gr.Column(scale=2):
-                        gr.Markdown("#### Extracted Stems & Parts")
-                        
-                        full_stems = []
-                        all_segments = []
-                        
-                        stem_names = ["Drums", "Bass", "Other", "Vocals", "Guitar", "Piano"]
-                        for name in stem_names:
-                            with gr.Accordion(name, open=False):
-                                fs = gr.Audio(label=f"Full {name}", interactive=False)
-                                full_stems.append(fs)
-                                with gr.Row():
-                                    for i in range(MAX_SEGMENTS):
-                                        seg = gr.Audio(label=f"Part {i+1}", interactive=False, visible=False)
-                                        all_segments.append(seg)
-                        
-                # Define a helper to update visibility of segments
-                # But since we return Paths, gr.Audio handles visibility of the 'player' itself 
-                # (empty players might still show up).
-                # Actually, we should probably set visible=True if a path is returned.
-                # In Gradio, if we return None to a visible gr.Audio, it shows "No audio".
-                # To really hide them, we'd need to return gr.update(visible=True, value=path) 
-                # for each. That would make the return list even more complex.
+        with gr.Row():
+            # Left Sidebar
+            with gr.Column(scale=1, min_width=200):
+                gr.Markdown("### User Profile")
+                with gr.Group():
+                    gr.Markdown("👤 **John Doe**")
+                    gr.Markdown("Producer / Creator")
                 
-                # Let's keep it simple: always show them, if None they will show as empty.
-                # Wait, 12 players in a row will be too small. Let's wrap them.
-                # I'll use a better layout for segments.
-                
-                # Actually, I'll modify the loop to make them visible by default for now
-                # and let Gradio show them.
-                
-                # REVISED create_ui loop for segments
-                # (Already did it above with gr.Row, but let's make it 3x4 or something)
-                # I'll stick to what I wrote and see.
-                        
-                # Wire Step 1
-                separate_btn.click(
-                    fn=process_separation,
-                    inputs=[reference_audio, segment_length],
-                    outputs=full_stems + all_segments + [output_bpm, output_key]
+                gr.Markdown("---")
+                gr.Markdown("### Sessions")
+                session_list = gr.Radio(
+                    choices=get_session_list(), 
+                    label="Active Sessions",
+                    info="Switch between uploaded tracks."
                 )
-                
-            # Step 2: Stem Generation & Iteration
-            with gr.Tab("2. Stem Generation", id=1):
-                gr.Markdown("### Step 2: Generate Variations")
-                with gr.Row():
-                    with gr.Column(scale=1):
-                        gr.Markdown("#### Select Stems for Variation")
-                        selected_stems_info = gr.Markdown("No stems selected.")
-                        
-                        gen_model = gr.Dropdown(
-                            choices=["AudioCraft/MusicGen", "Stable Audio", "Riffusion"],
-                            label="Generation Model",
-                            value="AudioCraft/MusicGen"
-                        )
-                        
-                        with gr.Column(visible=True) as musicgen_params:
-                            gen_prompt = gr.Textbox(label="Prompt", placeholder="e.g., ethereal techno synth")
-                            gen_duration = gr.Slider(minimum=1, maximum=30, value=10, step=1, label="Duration (s)")
-                        
-                        with gr.Column(visible=False) as stable_params:
-                            stable_prompt = gr.Textbox(label="Stable Audio Prompt", placeholder="e.g., driving bassline")
-                            stable_steps = gr.Slider(minimum=10, maximum=100, value=50, step=1, label="Steps")
-                            
-                        generate_btn = gr.Button("Generate Variation", variant="primary")
-                    
-                    with gr.Column(scale=2):
-                        gr.Markdown("#### Generated Variations")
-                        variations_gallery = gr.Gallery(
-                            label="Variations", 
-                            show_label=False, 
-                            elem_id="variations_gallery", 
-                            columns=[2], 
-                            rows=[3], 
-                            object_fit="contain", 
-                            height="auto",
-                            interactive=False
-                        )
+                refresh_btn = gr.Button("Refresh Sessions", size="sm")
             
-            # Step 3: Stem Extension
-            with gr.Tab("3. Stem Extension", id=2):
-                gr.Markdown("### Step 3: Extend Stems")
-                with gr.Row():
-                    with gr.Column(scale=1):
-                        gr.Markdown("#### Select Stems for Extension")
-                        selected_ext_info = gr.Markdown("No stems selected.")
+            # Main Content
+            with gr.Column(scale=4):
+                with gr.Tabs() as tabs:
+                    # Step 1: Track Loading & Stem Separation
+                    with gr.Tab("1. Reference & Separation", id=0):
+                        gr.Markdown("### Step 1: Load Track & Separate Stems")
+                        with gr.Row():
+                            with gr.Column(scale=1):
+                                reference_audio = gr.Audio(label="Reference Track", type="filepath")
+                                
+                                segment_length = gr.Slider(
+                                    minimum=1, maximum=32, value=8, step=1, 
+                                    label="Stem Segment Length (Bars)",
+                                    info="Length of segments to split stems into (aligned to musical boundaries)."
+                                )
+                                
+                                separate_btn = gr.Button("Separate Stems", variant="primary")
+                                
+                                with gr.Row():
+                                    output_bpm = gr.Label(label="Detected BPM")
+                                    output_key = gr.Label(label="Detected Key")
+                            
+                            with gr.Column(scale=2):
+                                gr.Markdown("#### Extracted Stems & Parts")
+                                
+                                full_stems = []
+                                all_segments = []
+                                
+                                stem_names = ["Drums", "Bass", "Other", "Vocals", "Guitar", "Piano"]
+                                for name in stem_names:
+                                    with gr.Accordion(name, open=False):
+                                        fs = gr.Audio(label=f"Full {name}", interactive=False)
+                                        full_stems.append(fs)
+                                        with gr.Row():
+                                            for i in range(MAX_SEGMENTS):
+                                                seg = gr.Audio(label=f"Part {i+1}", interactive=False, visible=False)
+                                                all_segments.append(seg)
                         
-                        ext_model = gr.Dropdown(
-                            choices=["VampNet"],
-                            label="Extension Model",
-                            value="VampNet"
+                        # Wire Step 1
+                        separate_btn.click(
+                            fn=process_separation,
+                            inputs=[reference_audio, segment_length],
+                            outputs=full_stems + all_segments + [output_bpm, output_key, session_list]
                         )
                         
-                        with gr.Column(visible=True) as vampnet_params:
-                            ext_mask = gr.Slider(minimum=0, maximum=1, value=0.5, step=0.01, label="Masking Ratio")
-                            ext_temp = gr.Slider(minimum=0.1, maximum=2.0, value=1.0, step=0.1, label="Temperature")
-                        
-                        extend_btn = gr.Button("Extend Stems", variant="primary")
-                        
-                    with gr.Column(scale=2):
-                        gr.Markdown("#### Final Extended Stems")
-                        extended_gallery = gr.Gallery(
-                            label="Extended Stems", 
-                            show_label=False, 
-                            elem_id="extended_gallery", 
-                            columns=[1], 
-                            rows=[4], 
-                            object_fit="contain", 
-                            height="auto",
-                            interactive=False
+                        # Wire Session Switching
+                        session_list.change(
+                            fn=load_session,
+                            inputs=[session_list],
+                            outputs=full_stems + all_segments + [output_bpm, output_key, session_list]
                         )
+                        
+                        refresh_btn.click(
+                            fn=lambda: gr.update(choices=get_session_list()),
+                            inputs=None,
+                            outputs=[session_list]
+                        )
+                
+                    # Step 2: Stem Generation & Iteration
+                    with gr.Tab("2. Stem Generation", id=1):
+                        gr.Markdown("### Step 2: Generate Variations")
+                        with gr.Row():
+                            with gr.Column(scale=1):
+                                gr.Markdown("#### Select Stems for Variation")
+                                selected_stems_info = gr.Markdown("No stems selected.")
+                                
+                                gen_model = gr.Dropdown(
+                                    choices=["AudioCraft/MusicGen", "Stable Audio", "Riffusion"],
+                                    label="Generation Model",
+                                    value="AudioCraft/MusicGen"
+                                )
+                                
+                                with gr.Column(visible=True) as musicgen_params:
+                                    gen_prompt = gr.Textbox(label="Prompt", placeholder="e.g., ethereal techno synth")
+                                    gen_duration = gr.Slider(minimum=1, maximum=30, value=10, step=1, label="Duration (s)")
+                                
+                                with gr.Column(visible=False) as stable_params:
+                                    stable_prompt = gr.Textbox(label="Stable Audio Prompt", placeholder="e.g., driving bassline")
+                                    stable_steps = gr.Slider(minimum=10, maximum=100, value=50, step=1, label="Steps")
+                                    
+                                generate_btn = gr.Button("Generate Variation", variant="primary")
+                            
+                            with gr.Column(scale=2):
+                                gr.Markdown("#### Generated Variations")
+                                variations_gallery = gr.Gallery(
+                                    label="Variations", 
+                                    show_label=False, 
+                                    elem_id="variations_gallery", 
+                                    columns=[2], 
+                                    rows=[3], 
+                                    object_fit="contain", 
+                                    height="auto",
+                                    interactive=False
+                                )
+                    
+                    # Step 3: Stem Extension
+                    with gr.Tab("3. Stem Extension", id=2):
+                        gr.Markdown("### Step 3: Extend Stems")
+                        with gr.Row():
+                            with gr.Column(scale=1):
+                                gr.Markdown("#### Select Stems for Extension")
+                                selected_ext_info = gr.Markdown("No stems selected.")
+                                
+                                ext_model = gr.Dropdown(
+                                    choices=["VampNet"],
+                                    label="Extension Model",
+                                    value="VampNet"
+                                )
+                                
+                                with gr.Column(visible=True) as vampnet_params:
+                                    ext_mask = gr.Slider(minimum=0, maximum=1, value=0.5, step=0.01, label="Masking Ratio")
+                                    ext_temp = gr.Slider(minimum=0.1, maximum=2.0, value=1.0, step=0.1, label="Temperature")
+                                
+                                extend_btn = gr.Button("Extend Stems", variant="primary")
+                                
+                            with gr.Column(scale=2):
+                                gr.Markdown("#### Final Extended Stems")
+                                extended_gallery = gr.Gallery(
+                                    label="Extended Stems", 
+                                    show_label=False, 
+                                    elem_id="extended_gallery", 
+                                    columns=[1], 
+                                    rows=[4], 
+                                    object_fit="contain", 
+                                    height="auto",
+                                    interactive=False
+                                )
 
         def update_gen_params(model):
             return {

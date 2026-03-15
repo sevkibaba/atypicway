@@ -50,14 +50,16 @@ def test_ui_separation_wiring(temp_audio_file):
         mock_save.assert_called_once()
         
         # Verify returns
-        # outputs = [full_stems (6), segments (6*12=72), bpm_str, key_str]
-        assert len(outputs) == 80
+        # outputs = [full_stems (6), segments (6*12=72), bpm_str, key_str, session_list_update]
+        assert len(outputs) == 81
         # Check a few gr.update objects
         assert isinstance(outputs[0], dict) # gr.update returns a dict
         assert outputs[0]['visible'] == True
         
         assert outputs[78] == "BPM: 120.00"
         assert outputs[79] == "Key: C"
+        assert isinstance(outputs[80], dict) # session_list update
+        assert outputs[80]['value'] == unique_name
         
     # Clean up
     shutil.rmtree(f"input/{unique_name}", ignore_errors=True)
@@ -99,8 +101,10 @@ def test_ui_separation_redundancy(temp_audio_file):
         mock_save.assert_not_called()
         
         # Verify returns match metadata
+        assert len(outputs) == 81
         assert outputs[78] == "BPM: 140.00"
         assert outputs[79] == "Key: Am"
+        assert outputs[80]['value'] == unique_name
         
     # Clean up output dir created in test
     shutil.rmtree(f"input/{unique_name}", ignore_errors=True)
