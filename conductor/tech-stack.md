@@ -11,6 +11,9 @@
 
 ## 3. Libraries & Dependencies
 - **Torchaudio:** Standard library for audio-to-tensor operations and basic audio processing.
+- **Librosa:** For feature extraction, BPM detection, and musical analysis.
+- **Madmom / Essentia:** Specialized libraries for high-precision beat tracking and musical key detection.
+- **Scikit-learn:** For clustering and arrangement analysis (structural change detection).
 - **Transformers:** HuggingFace library for handling pre-trained models and model weights.
 - **Click / Typer:** For building a robust, feature-rich CLI with clear help text and argument parsing.
 

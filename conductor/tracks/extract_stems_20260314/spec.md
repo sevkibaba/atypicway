@@ -10,8 +10,12 @@ The goal of this track is to implement the core functionality for extracting ste
 ## Functional Requirements
 - **Audio Loading:** Support for common audio formats (WAV, MP3, FLAC).
 - **Source Separation:** Integrate a local AI model to separate audio into 4 stems: drums, bass, vocals, and other.
-- **Output Management:** Save extracted stems to a structured directory (e.g., `output/<track_name>/stems/`).
-- **Progress Reporting:** Provide real-time feedback in the CLI during the extraction process.
+- **Musical Intelligence (Detection):**
+    - Automatically detect the BPM of the reference track.
+    - Identify the musical key (tonic and scale).
+    - Analyze the track's structure to identify 10-15 key sections (arrangement analysis).
+- **Output Management:** Save extracted stems and detected metadata to a structured directory (e.g., `output/<track_name>/stems/`).
+- **Progress Reporting:** Provide real-time feedback in the CLI during the extraction and analysis process.
 
 ## Technical Constraints
 - **Local Execution:** No cloud APIs; models must run locally.
