@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "atypicway"
+version = "0.1.0"
+description = "AI Music Creation Studio"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "torch",
+    "torchaudio",
+    "librosa",
+    "demucs",
+    "scikit-learn",
+    "click",
+    "numpy",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "black",
+    "isort",
+    "mypy",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/atypicway"]
