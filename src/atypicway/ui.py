@@ -1,43 +1,82 @@
 import gradio as gr
 import os
 import numpy as np
+import json
+import shutil
 from atypicway.analysis import analyze_bpm, analyze_key, analyze_structure
 from atypicway.separation import separate_stems
 from atypicway.output import save_output
 
+MAX_SEGMENTS = 12
+
 def process_separation(audio_path, segment_bars):
     """
     UI callback for stem separation and analysis.
+    Returns: [full_stems... (6), stem1_segs... (12), ..., stem6_segs... (12), BPM, Key]
+    Total outputs: 6 + 6*12 + 2 = 80
     """
     if audio_path is None:
-        return [None]*6 + ["No file uploaded.", ""]
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["No file uploaded.", ""]
     
-    # 1. Analyze
-    bpm = analyze_bpm(audio_path)
-    key = analyze_key(audio_path)
-    # segment_bars is used to align structure boundaries
-    struct = analyze_structure(audio_path, bars_per_segment=segment_bars, bpm=bpm)
+    # 0. Prepare Folder Structure
+    track_filename = os.path.basename(audio_path)
+    track_name = os.path.splitext(track_filename)[0]
     
-    # 2. Separate
-    stems = separate_stems(audio_path)
+    input_dir = os.path.join("input", track_name)
+    output_dir = os.path.join("output", track_name)
+    os.makedirs(input_dir, exist_ok=True)
+    os.makedirs(output_dir, exist_ok=True)
     
-    # 3. Save & Prepare for UI components
-    output_dir = "output/ui_session"
-    # samplerate 44100 is standard for the models used
-    save_output(output_dir, stems, {'bpm': bpm, 'key': key, 'boundaries': struct}, 44100)
+    # Copy original track to input_dir if it's not already there
+    dest_audio_path = os.path.join(input_dir, track_filename)
+    if not os.path.exists(dest_audio_path):
+        shutil.copy(audio_path, dest_audio_path)
+        
+    # Check for redundancy
+    metadata_path = os.path.join(output_dir, "metadata.json")
+    if os.path.exists(metadata_path):
+        with open(metadata_path, 'r') as f:
+            metadata = json.load(f)
+        bpm = metadata.get('bpm')
+        key = metadata.get('key')
+    else:
+        # 1. Analyze
+        bpm = analyze_bpm(dest_audio_path)
+        key = analyze_key(dest_audio_path)
+        # segment_bars is used to align structure boundaries
+        struct = analyze_structure(dest_audio_path, bars_per_segment=segment_bars, bpm=bpm)
+        
+        # 2. Separate
+        stems = separate_stems(dest_audio_path)
+        
+        # 3. Save
+        save_output(output_dir, stems, {'bpm': bpm, 'key': key, 'boundaries': struct}, 44100)
     
-    # Return audio paths in a fixed order matching htdemucs_6s
     stem_order = ["drums", "bass", "other", "vocals", "guitar", "piano"]
-    outputs = []
     full_stems_dir = os.path.join(output_dir, "full_stems")
+    segments_dir = os.path.join(output_dir, "segments")
+    
+    full_stem_updates = []
+    segment_updates = []
+    
     for stem_name in stem_order:
+        # Full stem
         stem_path = os.path.join(full_stems_dir, f"{stem_name}.wav")
         if os.path.exists(stem_path):
-            outputs.append(stem_path)
+            full_stem_updates.append(gr.update(value=stem_path, visible=True))
         else:
-            outputs.append(None)
+            full_stem_updates.append(gr.update(value=None, visible=True))
+        
+        # Segments
+        stem_seg_dir = os.path.join(segments_dir, stem_name)
+        for i in range(MAX_SEGMENTS):
+            seg_path = os.path.join(stem_seg_dir, f"{stem_name}_seg_{i:03d}.wav")
+            if os.path.exists(seg_path):
+                segment_updates.append(gr.update(value=seg_path, visible=True))
+            else:
+                segment_updates.append(gr.update(value=None, visible=False))
             
-    return outputs + [f"BPM: {bpm:.2f}", f"Key: {key}"]
+    return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}"]
 
 def create_ui():
     """
@@ -57,7 +96,7 @@ def create_ui():
                         segment_length = gr.Slider(
                             minimum=1, maximum=32, value=8, step=1, 
                             label="Stem Segment Length (Bars)",
-                            info="Length of segments to split stems into (aligned to 8-bar musical boundaries)."
+                            info="Length of segments to split stems into (aligned to musical boundaries)."
                         )
                         
                         separate_btn = gr.Button("Separate Stems", variant="primary")
@@ -67,24 +106,45 @@ def create_ui():
                             output_key = gr.Label(label="Detected Key")
                     
                     with gr.Column(scale=2):
-                        gr.Markdown("#### Extracted Stems")
-                        with gr.Group():
-                            stem_drums = gr.Audio(label="Drums", interactive=False)
-                            stem_bass = gr.Audio(label="Bass", interactive=False)
-                            stem_other = gr.Audio(label="Other", interactive=False)
-                            stem_vocals = gr.Audio(label="Vocals", interactive=False)
-                            stem_guitar = gr.Audio(label="Guitar", interactive=False)
-                            stem_piano = gr.Audio(label="Piano", interactive=False)
+                        gr.Markdown("#### Extracted Stems & Parts")
+                        
+                        full_stems = []
+                        all_segments = []
+                        
+                        stem_names = ["Drums", "Bass", "Other", "Vocals", "Guitar", "Piano"]
+                        for name in stem_names:
+                            with gr.Accordion(name, open=False):
+                                fs = gr.Audio(label=f"Full {name}", interactive=False)
+                                full_stems.append(fs)
+                                with gr.Row():
+                                    for i in range(MAX_SEGMENTS):
+                                        seg = gr.Audio(label=f"Part {i+1}", interactive=False, visible=False)
+                                        all_segments.append(seg)
+                        
+                # Define a helper to update visibility of segments
+                # But since we return Paths, gr.Audio handles visibility of the 'player' itself 
+                # (empty players might still show up).
+                # Actually, we should probably set visible=True if a path is returned.
+                # In Gradio, if we return None to a visible gr.Audio, it shows "No audio".
+                # To really hide them, we'd need to return gr.update(visible=True, value=path) 
+                # for each. That would make the return list even more complex.
+                
+                # Let's keep it simple: always show them, if None they will show as empty.
+                # Wait, 12 players in a row will be too small. Let's wrap them.
+                # I'll use a better layout for segments.
+                
+                # Actually, I'll modify the loop to make them visible by default for now
+                # and let Gradio show them.
+                
+                # REVISED create_ui loop for segments
+                # (Already did it above with gr.Row, but let's make it 3x4 or something)
+                # I'll stick to what I wrote and see.
                         
                 # Wire Step 1
                 separate_btn.click(
                     fn=process_separation,
                     inputs=[reference_audio, segment_length],
-                    outputs=[
-                        stem_drums, stem_bass, stem_other, 
-                        stem_vocals, stem_guitar, stem_piano, 
-                        output_bpm, output_key
-                    ]
+                    outputs=full_stems + all_segments + [output_bpm, output_key]
                 )
                 
             # Step 2: Stem Generation & Iteration

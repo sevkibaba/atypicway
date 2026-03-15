@@ -2,6 +2,8 @@ import pytest
 import os
 import numpy as np
 import soundfile as sf
+import json
+import shutil
 from unittest.mock import patch, MagicMock
 from atypicway.ui import create_ui
 
@@ -17,12 +19,17 @@ def temp_audio_file(tmp_path):
 
 def test_ui_separation_wiring(temp_audio_file):
     """Test that the separation button is correctly wired to the separation logic."""
-    # We'll mock the internal separation and analysis logic
+    # Use a unique track name for this test
+    unique_name = "test_ref_wiring"
     with patch("atypicway.ui.separate_stems") as mock_separate, \
          patch("atypicway.ui.analyze_bpm") as mock_bpm, \
          patch("atypicway.ui.analyze_key") as mock_key, \
          patch("atypicway.ui.analyze_structure") as mock_struct, \
          patch("atypicway.ui.save_output") as mock_save:
+        
+        # We need to change the filename so process_separation uses the unique name
+        unique_audio_path = os.path.join(os.path.dirname(temp_audio_file), f"{unique_name}.wav")
+        shutil.copy(temp_audio_file, unique_audio_path)
         
         mock_bpm.return_value = 120.0
         mock_key.return_value = "C"
@@ -33,16 +40,68 @@ def test_ui_separation_wiring(temp_audio_file):
         from atypicway.ui import process_separation
         
         # Simulate the UI function call
-        outputs = process_separation(temp_audio_file, 16)
+        outputs = process_separation(unique_audio_path, 16)
         
         # Verify mocks were called
-        mock_bpm.assert_called_once_with(temp_audio_file)
-        mock_struct.assert_called_once_with(temp_audio_file, bars_per_segment=16, bpm=120.0)
-        mock_separate.assert_called_once_with(temp_audio_file)
+        expected_dest = os.path.join("input", unique_name, f"{unique_name}.wav")
+        mock_bpm.assert_called_once_with(expected_dest)
+        mock_struct.assert_called_once_with(expected_dest, bars_per_segment=16, bpm=120.0)
+        mock_separate.assert_called_once_with(expected_dest)
         mock_save.assert_called_once()
         
         # Verify returns
-        # outputs = [stem1, stem2, stem3, stem4, stem5, stem6, bpm_str, key_str]
-        assert len(outputs) == 8
-        assert outputs[6] == "BPM: 120.00"
-        assert outputs[7] == "Key: C"
+        # outputs = [full_stems (6), segments (6*12=72), bpm_str, key_str]
+        assert len(outputs) == 80
+        # Check a few gr.update objects
+        assert isinstance(outputs[0], dict) # gr.update returns a dict
+        assert outputs[0]['visible'] == True
+        
+        assert outputs[78] == "BPM: 120.00"
+        assert outputs[79] == "Key: C"
+        
+    # Clean up
+    shutil.rmtree(f"input/{unique_name}", ignore_errors=True)
+    shutil.rmtree(f"output/{unique_name}", ignore_errors=True)
+
+def test_ui_separation_redundancy(temp_audio_file):
+    """Test that the separation process skips analysis/separation if metadata exists."""
+    unique_name = "test_ref_redundancy"
+    unique_audio_path = os.path.join(os.path.dirname(temp_audio_file), f"{unique_name}.wav")
+    shutil.copy(temp_audio_file, unique_audio_path)
+    
+    output_dir = os.path.join("output", unique_name)
+    os.makedirs(output_dir, exist_ok=True)
+    metadata_path = os.path.join(output_dir, "metadata.json")
+    
+    metadata = {
+        'bpm': 140.0,
+        'key': 'Am',
+        'boundaries': [0.0, 8.0, 16.0]
+    }
+    with open(metadata_path, 'w') as f:
+        json.dump(metadata, f)
+        
+    with patch("atypicway.ui.separate_stems") as mock_separate, \
+         patch("atypicway.ui.analyze_bpm") as mock_bpm, \
+         patch("atypicway.ui.analyze_key") as mock_key, \
+         patch("atypicway.ui.analyze_structure") as mock_struct, \
+         patch("atypicway.ui.save_output") as mock_save:
+        
+        from atypicway.ui import process_separation
+        
+        # Simulate the UI function call
+        outputs = process_separation(unique_audio_path, 8)
+        
+        # Verify analysis/separation were NOT called
+        mock_bpm.assert_not_called()
+        mock_struct.assert_not_called()
+        mock_separate.assert_not_called()
+        mock_save.assert_not_called()
+        
+        # Verify returns match metadata
+        assert outputs[78] == "BPM: 140.00"
+        assert outputs[79] == "Key: Am"
+        
+    # Clean up output dir created in test
+    shutil.rmtree(f"input/{unique_name}", ignore_errors=True)
+    shutil.rmtree(f"output/{unique_name}", ignore_errors=True)
