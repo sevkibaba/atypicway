@@ -17,7 +17,8 @@ def main():
 @click.option('--output', '-o', default='output', help='Output directory for stems and metadata.')
 @click.option('--model', '-m', default='htdemucs_6s', help='Demucs model to use.')
 @click.option('--segments', '-s', default=5, type=int, help='Number of segments for arrangement analysis.')
-def extract(reference_track, output, model, segments):
+@click.option('--device', '-d', default=None, help='Device to use (cpu, mps, cuda).')
+def extract(reference_track, output, model, segments, device):
     """Extract stems and perform musical analysis on a reference track."""
     click.echo(f"Processing: {reference_track}")
     
@@ -25,14 +26,14 @@ def extract(reference_track, output, model, segments):
     click.echo("Analyzing BPM, Key, and Structure...")
     bpm = analyze_bpm(reference_track)
     key = analyze_key(reference_track)
-    struct = analyze_structure(reference_track, n_segments=segments)
+    struct = analyze_structure(reference_track, n_segments=segments, bpm=bpm)
     click.echo(f"  BPM: {bpm:.2f}")
     click.echo(f"  Key: {key}")
     click.echo(f"  Structure: {struct}")
 
     # 2. Separate
-    click.echo(f"Separating stems using model: {model}...")
-    stems = separate_stems(reference_track, model_name=model)
+    click.echo(f"Separating stems using model: {model} on device: {device or 'auto'}...")
+    stems = separate_stems(reference_track, model_name=model, device=device)
 
     # 3. Save
     click.echo(f"Saving stems and metadata to: {output}")
