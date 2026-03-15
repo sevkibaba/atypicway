@@ -157,7 +157,8 @@ def process_separation(audio_path, segment_bars, progress=gr.Progress()):
     variation_data = get_variation_data(track_name)
             
     progress(1.0, desc="Everything is ready!")
-    return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}", session_update, gr.update(value=dest_audio_path), part_update, variation_data, "Session loaded."]
+    gr.Info(f"Session '{track_name}' is ready!")
+    return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}", session_update, gr.update(value=dest_audio_path), part_update, variation_data, "✅ Separation Complete"]
 
 def load_session(track_name, progress=gr.Progress()):
     """Load an existing session's results."""
@@ -181,10 +182,10 @@ def process_generation(model, prompt, guidance, stable_prompt, stable_steps, sta
     UI callback for generating audio variations.
     """
     if not session_name:
-        return [], "Please select or create a session first."
+        return [], "❌ Please select a session first."
     
     if not selected_parts:
-        return get_variation_data(session_name), "Please select at least one part for reference."
+        return get_variation_data(session_name), "⚠️ Please select at least one part."
     
     output_dir = os.path.join("output", session_name, "variations")
     os.makedirs(output_dir, exist_ok=True)
@@ -237,8 +238,9 @@ def process_generation(model, prompt, guidance, stable_prompt, stable_steps, sta
     with open(meta_path, 'w') as f:
         json.dump(metadata, f)
         
-    progress(1.0, desc="Generation complete!")
-    return get_variation_data(session_name), "\n".join(status_msgs)
+    progress(1.0, desc="Done! Check the variations grid.")
+    gr.Info(f"Successfully generated {len(status_msgs)} variation(s)!")
+    return get_variation_data(session_name), "✅ Generation Complete"
 
 def create_ui():
     """
@@ -262,7 +264,7 @@ def create_ui():
             # Main Content
             with gr.Column(scale=5):
                 with gr.Tabs() as tabs:
-                    # Step 1: Reference & Separation
+                    # Step 1: Track Loading & Stem Separation
                     with gr.Tab("1. Separation", id=0):
                         with gr.Row():
                             with gr.Column(scale=1):
@@ -299,12 +301,13 @@ def create_ui():
                                 with gr.Column(visible=False) as stable_params:
                                     stable_prompt = gr.Textbox(label="Prompt", placeholder="Describe variation...", lines=2, container=False)
                                     stable_steps = gr.Slider(minimum=10, maximum=100, value=50, step=1, label="Steps", container=False)
+                                    stable_guidance = gr.Slider(minimum=1, maximum=20, value=7, step=0.1, label="Guidance", container=False)
                                 with gr.Column(visible=False) as riffusion_params:
                                     riff_prompt = gr.Textbox(label="Prompt", placeholder="Describe variation...", lines=2, container=False)
                                     riff_seed = gr.Number(label="Seed", value=42, container=False)
                                     
                                 generate_btn = gr.Button("Generate", variant="primary", size="sm")
-                                gen_status = gr.Markdown("")
+                                gen_status = gr.Label(label="Status", container=False)
                             
                             with gr.Column(scale=3):
                                 gr.Markdown("#### Variations")
@@ -320,7 +323,6 @@ def create_ui():
                                             with gr.Accordion(f"{stem}", open=True):
                                                 with gr.Row():
                                                     for v in stem_vars:
-                                                        # Use prompt in label and keep it compact
                                                         gr.Audio(value=v["path"], label=f"{v['prompt'][:30]}...", interactive=False, container=False, min_width=120)
                                     
                                     with gr.Accordion("History", open=False):

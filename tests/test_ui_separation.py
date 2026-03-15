@@ -64,7 +64,7 @@ def test_ui_separation_wiring(temp_audio_file):
         assert outputs[81]['value'] == expected_dest
         assert isinstance(outputs[82], dict) # gen_part_selection update
         assert isinstance(outputs[83], list) # variation_state (empty list in mock)
-        assert outputs[84] == "Session loaded."
+        assert outputs[84] == "✅ Separation Complete"
         
     # Clean up
     shutil.rmtree(f"input/{unique_name}", ignore_errors=True)
@@ -113,7 +113,7 @@ def test_ui_separation_redundancy(temp_audio_file):
         assert outputs[81]['value'] is not None
         assert isinstance(outputs[82], dict) # gen_part_selection update
         assert isinstance(outputs[83], list) # variation_state
-        assert outputs[84] == "Session loaded."
+        assert outputs[84] == "✅ Separation Complete"
         
     # Clean up output dir created in test
     shutil.rmtree(f"input/{unique_name}", ignore_errors=True)
