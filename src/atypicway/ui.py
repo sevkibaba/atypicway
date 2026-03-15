@@ -10,7 +10,7 @@ def process_separation(audio_path, segment_bars):
     UI callback for stem separation and analysis.
     """
     if audio_path is None:
-        return None, "No file uploaded.", ""
+        return [None]*6 + ["No file uploaded.", ""]
     
     # 1. Analyze
     bpm = analyze_bpm(audio_path)
@@ -21,20 +21,23 @@ def process_separation(audio_path, segment_bars):
     # 2. Separate
     stems = separate_stems(audio_path)
     
-    # 3. Save & Prepare for Gallery
+    # 3. Save & Prepare for UI components
     output_dir = "output/ui_session"
     # samplerate 44100 is standard for the models used
     save_output(output_dir, stems, {'bpm': bpm, 'key': key, 'boundaries': struct}, 44100)
     
-    # Return gallery items (list of (path, label))
-    gallery_items = []
+    # Return audio paths in a fixed order matching htdemucs_6s
+    stem_order = ["drums", "bass", "other", "vocals", "guitar", "piano"]
+    outputs = []
     full_stems_dir = os.path.join(output_dir, "full_stems")
-    for stem_name in stems.keys():
+    for stem_name in stem_order:
         stem_path = os.path.join(full_stems_dir, f"{stem_name}.wav")
         if os.path.exists(stem_path):
-            gallery_items.append((stem_path, stem_name))
+            outputs.append(stem_path)
+        else:
+            outputs.append(None)
             
-    return gallery_items, f"BPM: {bpm:.2f}", f"Key: {key}"
+    return outputs + [f"BPM: {bpm:.2f}", f"Key: {key}"]
 
 def create_ui():
     """
@@ -65,22 +68,23 @@ def create_ui():
                     
                     with gr.Column(scale=2):
                         gr.Markdown("#### Extracted Stems")
-                        stems_gallery = gr.Gallery(
-                            label="Stems", 
-                            show_label=False, 
-                            elem_id="stems_gallery", 
-                            columns=[2], 
-                            rows=[3], 
-                            object_fit="contain", 
-                            height="auto",
-                            interactive=False
-                        )
-                
+                        with gr.Group():
+                            stem_drums = gr.Audio(label="Drums", interactive=False)
+                            stem_bass = gr.Audio(label="Bass", interactive=False)
+                            stem_other = gr.Audio(label="Other", interactive=False)
+                            stem_vocals = gr.Audio(label="Vocals", interactive=False)
+                            stem_guitar = gr.Audio(label="Guitar", interactive=False)
+                            stem_piano = gr.Audio(label="Piano", interactive=False)
+                        
                 # Wire Step 1
                 separate_btn.click(
                     fn=process_separation,
                     inputs=[reference_audio, segment_length],
-                    outputs=[stems_gallery, output_bpm, output_key]
+                    outputs=[
+                        stem_drums, stem_bass, stem_other, 
+                        stem_vocals, stem_guitar, stem_piano, 
+                        output_bpm, output_key
+                    ]
                 )
                 
             # Step 2: Stem Generation & Iteration

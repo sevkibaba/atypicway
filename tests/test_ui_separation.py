@@ -33,7 +33,7 @@ def test_ui_separation_wiring(temp_audio_file):
         from atypicway.ui import process_separation
         
         # Simulate the UI function call
-        output_gallery, output_bpm, output_key = process_separation(temp_audio_file, 16)
+        outputs = process_separation(temp_audio_file, 16)
         
         # Verify mocks were called
         mock_bpm.assert_called_once_with(temp_audio_file)
@@ -42,6 +42,7 @@ def test_ui_separation_wiring(temp_audio_file):
         mock_save.assert_called_once()
         
         # Verify returns
-        assert output_bpm == "BPM: 120.00"
-        assert output_key == "Key: C"
-        assert isinstance(output_gallery, list)
+        # outputs = [stem1, stem2, stem3, stem4, stem5, stem6, bpm_str, key_str]
+        assert len(outputs) == 8
+        assert outputs[6] == "BPM: 120.00"
+        assert outputs[7] == "Key: C"
