@@ -30,3 +30,41 @@ def analyze_key(file_path):
     # But for a basic implementation, we'll return the strongest note
     strongest_note_idx = np.argmax(mean_chroma)
     return notes[strongest_note_idx]
+
+def analyze_structure(file_path, n_segments=5):
+    """
+    Analyze the structure of an audio track to identify segments.
+    Uses agglomerative clustering on MFCC features.
+    Args:
+        file_path (str): Path to the audio file.
+        n_segments (int): Number of segments to identify.
+    Returns:
+        list: Times of segment boundaries in seconds.
+    """
+    y, sr = load_audio(file_path)
+    
+    # Extract MFCC features
+    mfcc = librosa.feature.mfcc(y=y, sr=sr)
+    # Stack MFCCs with their first-order differences
+    # mfcc_delta = librosa.feature.delta(mfcc)
+    # features = np.vstack([mfcc, mfcc_delta])
+    
+    # We'll use a simple version with just MFCCs for now
+    # Agglomerative clustering requires features as columns
+    # We can also use librosa.segment.recurrence_matrix but let's stick to clustering for now
+    
+    # Compute boundary points using agglomerative clustering
+    # n_segments + 1 points including start and end
+    # We want to find n_segments segments, which means n_segments - 1 boundaries
+    # But librosa.segment.agglomerative gives us segment indices for each frame
+    
+    # Using librosa.segment.agglomerative to find boundaries
+    # It partitions the audio into n_segments
+    boundaries = librosa.segment.agglomerative(mfcc, n_segments)
+    
+    # Convert frame indices to time
+    boundary_times = librosa.frames_to_time(boundaries, sr=sr)
+    
+    # librosa.segment.agglomerative includes 0 and the total frames as boundaries
+    # We'll return all of them
+    return list(boundary_times)
