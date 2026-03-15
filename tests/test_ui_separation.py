@@ -63,8 +63,9 @@ def test_ui_separation_wiring(temp_audio_file):
         assert isinstance(outputs[81], dict) # reference_audio update
         assert outputs[81]['value'] == expected_dest
         assert isinstance(outputs[82], dict) # gen_part_selection update
-        # Galleries (empty lists in mock)
-        assert isinstance(outputs[83], list) 
+        # Galleries (gr.update objects)
+        assert isinstance(outputs[83], dict) 
+        assert outputs[83]['value'] == []
         assert outputs[90] == "Session loaded."
         
     # Clean up
@@ -113,6 +114,7 @@ def test_ui_separation_redundancy(temp_audio_file):
         assert outputs[80]['value'] == unique_name
         assert outputs[81]['value'] is not None
         assert isinstance(outputs[82], dict) # gen_part_selection update
+        assert isinstance(outputs[83], dict) # gallery update
         assert outputs[90] == "Session loaded."
         
     # Clean up output dir created in test
