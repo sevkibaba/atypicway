@@ -4,6 +4,7 @@ import numpy as np
 import json
 import shutil
 import soundfile as sf
+import librosa
 from atypicway.analysis import analyze_bpm, analyze_key, analyze_structure
 from atypicway.separation import separate_stems
 from atypicway.output import save_output
@@ -20,7 +21,7 @@ def get_session_list():
     return sorted([d for d in os.listdir("output") if os.path.isdir(os.path.join("output", d))])
 
 def get_part_choices(session_name):
-    """Generate a list of available parts for selection."""
+    """Generate a list of available parts for selection with durations."""
     if not session_name:
         return []
     
@@ -35,9 +36,10 @@ def get_part_choices(session_name):
         if os.path.exists(stem_seg_dir):
             parts = sorted([f for f in os.listdir(stem_seg_dir) if f.endswith(".wav")])
             for p in parts:
-                # e.g., "Drums - Part 1"
+                part_path = os.path.join(stem_seg_dir, p)
+                duration = librosa.get_duration(path=part_path)
                 part_idx = int(p.split("_")[-1].split(".")[0]) + 1
-                choices.append(f"{stem} - Part {part_idx}")
+                choices.append(f"{stem} - Part {part_idx} ({duration:.2f}s)")
     return choices
 
 def process_separation(audio_path, segment_bars):
@@ -133,46 +135,51 @@ def load_session(track_name):
         
     return process_separation(audio_path, 8)
 
-def process_generation(model, prompt, duration, guidance, stable_prompt, stable_steps, stable_guidance, riff_prompt, riff_duration, riff_seed, selected_parts, session_name):
+def process_generation(model, prompt, guidance, stable_prompt, stable_steps, stable_guidance, riff_prompt, riff_seed, selected_parts, session_name):
     """
     UI callback for generating audio variations.
+    Processes selected parts 1-to-1 matching their lengths.
     """
     if not session_name:
         return [[]]*7 + ["Please select or create a session first."]
     
+    if not selected_parts:
+        return [[]]*7 + ["Please select at least one part for reference."]
+    
     output_dir = os.path.join("output", session_name, "variations")
     os.makedirs(output_dir, exist_ok=True)
     
-    # Select appropriate generation logic
-    if model == "AudioCraft/MusicGen":
-        audio = generate_audiocraft(prompt, duration=duration)
-        gen_info = f"MusicGen: {prompt}"
-    elif model == "Stable Audio":
-        audio = np.zeros((2, int(duration * 44100)))
-        gen_info = f"Stable Audio: {stable_prompt}"
-    elif model == "Riffusion":
-        audio = generate_riffusion(riff_prompt, duration=riff_duration, seed=riff_seed)
-        gen_info = f"Riffusion: {riff_prompt}"
-    else:
-        return [[]]*7 + ["Unknown model selected."]
+    status_msgs = []
     
-    # Save the generated audio
-    timestamp = int(os.path.getmtime(output_dir))
-    file_name = f"variation_{timestamp}.wav"
-    
-    # If parts were selected, prefix the filename
-    if selected_parts:
-        # "Drums - Part 1" -> "drums_part1"
-        part_prefixes = []
-        for p in selected_parts:
-            parts = p.split(" - ")
-            stem = parts[0].lower()
-            idx = parts[1].replace("Part ", "p")
-            part_prefixes.append(f"{stem}{idx}")
-        file_name = f"{'_'.join(part_prefixes)}_{file_name}"
+    # Process each selected part
+    for part_name in selected_parts:
+        # part_name format: "Drums - Part 1 (8.00s)"
+        stem = part_name.split(" - ")[0].lower()
+        idx_str = part_name.split("Part ")[1].split(" ")[0]
+        idx = int(idx_str) - 1
         
-    file_path = os.path.join(output_dir, file_name)
-    sf.write(file_path, audio.T if audio.ndim == 2 else audio, 44100)
+        part_path = os.path.join("output", session_name, "segments", stem, f"{stem}_seg_{idx:03d}.wav")
+        if not os.path.exists(part_path):
+            continue
+            
+        target_duration = librosa.get_duration(path=part_path)
+        
+        # Select appropriate generation logic
+        if model == "AudioCraft/MusicGen":
+            audio = generate_audiocraft(prompt, duration=target_duration)
+        elif model == "Stable Audio":
+            audio = np.random.uniform(-0.01, 0.01, (2, int(target_duration * 44100))).astype(np.float32)
+        elif model == "Riffusion":
+            audio = generate_riffusion(riff_prompt, duration=target_duration, seed=riff_seed)
+        else:
+            continue
+            
+        # Save the generated audio
+        timestamp = int(os.path.getmtime(output_dir))
+        file_name = f"{stem}p{idx+1}_variation_{timestamp}.wav"
+        file_path = os.path.join(output_dir, file_name)
+        sf.write(file_path, audio.T if audio.ndim == 2 else audio, 44100)
+        status_msgs.append(f"Generated: {file_name}")
     
     # Prepare galleries
     all_vars = sorted([f for f in os.listdir(output_dir) if f.endswith(".wav")])
@@ -190,7 +197,7 @@ def process_generation(model, prompt, duration, guidance, stable_prompt, stable_
     for v in all_vars:
         all_gallery.append((os.path.join(output_dir, v), v))
         
-    return stem_galleries + [all_gallery, f"Generated: {file_name}"]
+    return stem_galleries + [all_gallery, "\n".join(status_msgs)]
 
 def create_ui():
     """
@@ -253,26 +260,6 @@ def create_ui():
                                             for i in range(MAX_SEGMENTS):
                                                 seg = gr.Audio(label=f"P{i+1}", interactive=False, visible=False)
                                                 all_segments.append(seg)
-                        
-                        # Wire Step 1
-                        separate_btn.click(
-                            fn=process_separation,
-                            inputs=[reference_audio, segment_length],
-                            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio]
-                        )
-                        
-                        # Wire Session Switching
-                        session_list.change(
-                            fn=load_session,
-                            inputs=[session_list],
-                            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio]
-                        )
-                        
-                        refresh_btn.click(
-                            fn=lambda: gr.update(choices=get_session_list()),
-                            inputs=None,
-                            outputs=[session_list]
-                        )
                 
                     # Step 2: Stem Generation & Iteration
                     with gr.Tab("2. Stem Generation", id=1):
@@ -295,7 +282,6 @@ def create_ui():
                                 # Dynamic parameter containers
                                 with gr.Column(visible=True) as musicgen_params:
                                     gen_prompt = gr.Textbox(label="Prompt", placeholder="e.g., ethereal techno synth", lines=2)
-                                    gen_duration = gr.Slider(minimum=1, maximum=30, value=10, step=1, label="Duration (s)")
                                     gen_guidance = gr.Slider(minimum=1, maximum=20, value=3, step=0.1, label="Guidance Scale")
                                 
                                 with gr.Column(visible=False) as stable_params:
@@ -305,7 +291,6 @@ def create_ui():
                                     
                                 with gr.Column(visible=False) as riffusion_params:
                                     riff_prompt = gr.Textbox(label="Riffusion Prompt", placeholder="e.g., funky groove", lines=2)
-                                    riff_duration = gr.Slider(minimum=1, maximum=10, value=5, step=1, label="Duration (s)")
                                     riff_seed = gr.Number(label="Seed", value=42)
                                     
                                 generate_btn = gr.Button("Generate Variation", variant="primary", size="sm")
@@ -330,35 +315,6 @@ def create_ui():
                                         height="auto",
                                         interactive=False
                                     )
-                    
-                    # Wire Step 2
-                    generate_btn.click(
-                        fn=process_generation,
-                        inputs=[
-                            gen_model, gen_prompt, gen_duration, gen_guidance,
-                            stable_prompt, stable_steps, stable_guidance,
-                            riff_prompt, riff_duration, riff_seed,
-                            gen_part_selection, session_list
-                        ],
-                        outputs=stem_galleries + [variations_gallery, gen_status]
-                    )
-                    
-                    # Update part choices when track is loaded or session switched
-                    # We need to add gen_part_selection to Step 1 outputs
-                    # (ALREADY ADDED to process_separation and load_session returns)
-                    
-                    # RE-WIRING STEP 1 OUTPUTS TO INCLUDE THE NEW COMPONENT
-                    separate_btn.click(
-                        fn=process_separation,
-                        inputs=[reference_audio, segment_length],
-                        outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio, gen_part_selection]
-                    )
-                    
-                    session_list.change(
-                        fn=load_session,
-                        inputs=[session_list],
-                        outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio, gen_part_selection]
-                    )
                     
                     # Step 3: Stem Extension
                     with gr.Tab("3. Stem Extension", id=2):
@@ -396,6 +352,37 @@ def create_ui():
                                     height="auto",
                                     interactive=False
                                 )
+
+        # Wiring Step 1 (moved here so gen_part_selection is defined)
+        separate_btn.click(
+            fn=process_separation,
+            inputs=[reference_audio, segment_length],
+            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio, gen_part_selection]
+        )
+        
+        session_list.change(
+            fn=load_session,
+            inputs=[session_list],
+            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio, gen_part_selection]
+        )
+        
+        refresh_btn.click(
+            fn=lambda: gr.update(choices=get_session_list()),
+            inputs=None,
+            outputs=[session_list]
+        )
+
+        # Wire Step 2
+        generate_btn.click(
+            fn=process_generation,
+            inputs=[
+                gen_model, gen_prompt, gen_guidance,
+                stable_prompt, stable_steps, stable_guidance,
+                riff_prompt, riff_seed,
+                gen_part_selection, session_list
+            ],
+            outputs=stem_galleries + [variations_gallery, gen_status]
+        )
 
         # Dynamic parameter visibility logic
         def update_gen_params(model):
