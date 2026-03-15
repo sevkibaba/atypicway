@@ -18,9 +18,9 @@
 - [x] **Task: BPM and Musical Key Detection** (6aaf004)
     - [x] Write tests for BPM and musical key detection (Red Phase).
     - [x] Integrate `librosa` for BPM and key detection (Green Phase).
-- [ ] **Task: Arrangement and Structure Analysis**
-    - [ ] Write tests to verify the identification of musical sections (e.g., verse, chorus) (Red Phase).
-    - [ ] Implement structural change detection using `scikit-learn` and clustering of spectral features (Green Phase).
+- [x] **Task: Arrangement and Structure Analysis** (c44615d)
+    - [x] Write tests to verify the identification of musical sections (e.g., verse, chorus) (Red Phase).
+    - [x] Implement structural change detection using `librosa.segment.agglomerative` (Green Phase).
 - [ ] **Task: Integrate Source Separation Model**
     - [ ] Write a test to verify the existence and availability of the separation model (e.g., Demucs) (Red Phase).
     - [ ] Implement the integration and inference logic, ensuring local execution and optimization for macOS (Green Phase).
