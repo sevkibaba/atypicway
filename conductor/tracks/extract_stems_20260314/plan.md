@@ -29,7 +29,7 @@
     - [x] Implement the logic to save stems and a metadata JSON file in the output folder (Green Phase).
 - [x] **Task: Conductor - User Manual Verification 'Phase 2: Core Extraction and Musical Intelligence Logic Implementation' (Protocol in workflow.md)** (09c4c35)
 
-## Phase 3: Final Verification and Integration
+## Phase 3: Final Verification and Integration [checkpoint: 03e759f]
 
 - [x] **Task: End-to-End Extraction Flow Verification** (ed67a86)
     - [x] Create a comprehensive integration test that runs the full CLI command on a sample reference track.
@@ -38,4 +38,4 @@
     - [x] Review extraction logic and optimize for inference speed on Apple Silicon.
     - [x] Refactor code for better maintainability and clarity.
     - [x] Implement Docker support and local model storage.
-- [ ] **Task: Conductor - User Manual Verification 'Phase 3: Final Verification and Integration' (Protocol in workflow.md)**
+- [x] **Task: Conductor - User Manual Verification 'Phase 3: Final Verification and Integration' (Protocol in workflow.md)** (03e759f)
