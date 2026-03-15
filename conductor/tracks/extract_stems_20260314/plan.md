@@ -34,7 +34,8 @@
 - [x] **Task: End-to-End Extraction Flow Verification** (ed67a86)
     - [x] Create a comprehensive integration test that runs the full CLI command on a sample reference track.
     - [x] Verify the quality and correctness of all 6 extracted stems.
-- [~] **Task: Refactor and Optimize Performance**
-    - [ ] Review extraction logic and optimize for inference speed on Apple Silicon.
-    - [ ] Refactor code for better maintainability and clarity.
+- [x] **Task: Refactor and Optimize Performance** (cb53ccf)
+    - [x] Review extraction logic and optimize for inference speed on Apple Silicon.
+    - [x] Refactor code for better maintainability and clarity.
+    - [x] Implement Docker support and local model storage.
 - [ ] **Task: Conductor - User Manual Verification 'Phase 3: Final Verification and Integration' (Protocol in workflow.md)**
