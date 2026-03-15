@@ -1,6 +1,6 @@
 # Implementation Plan: Stem Extraction (extract_stems_20260314)
 
-## Phase 1: Project Scaffolding and Environment Setup
+## Phase 1: Project Scaffolding and Environment Setup [checkpoint: 41b015e]
 
 - [x] **Task: Initialize Python Project** (129fdbf)
     - [x] Create `pyproject.toml` and configure dependencies (e.g., `librosa`, `torch`, `demucs`).
@@ -8,7 +8,7 @@
 - [x] **Task: Basic CLI Structure** (2b91bfd)
     - [x] Implement a minimal CLI using `argparse` or `click`.
     - [x] Define the `extract` command with a placeholder for extraction logic.
-- [ ] **Task: Conductor - User Manual Verification 'Phase 1: Project Scaffolding and Environment Setup' (Protocol in workflow.md)**
+- [x] **Task: Conductor - User Manual Verification 'Phase 1: Project Scaffolding and Environment Setup' (Protocol in workflow.md)** (41b015e)
 
 ## Phase 2: Core Extraction and Musical Intelligence Logic Implementation
 
