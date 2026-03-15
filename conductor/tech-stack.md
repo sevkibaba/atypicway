@@ -20,7 +20,8 @@
 Switched to using librosa as the primary library for BPM and musical key detection to simplify environment setup and ensure compatibility with modern Python versions on macOS (M-Series). Specialized libraries like Madmom or Essentia are deferred unless higher precision is explicitly required.
 
 ## 4. Environment & Tooling
-- **Conda / venv:** For managing Python environments and dependencies.
+- **Conda / venv:** For managing local Python environments and dependencies.
+- **Docker:** For containerized execution, ensuring consistent system dependencies (FFmpeg, libsndfile) and reproducible environments.
 - **Git:** For version control and tracking changes.
 - **FFmpeg:** Essential for high-performance audio encoding, decoding, and format conversion.
 

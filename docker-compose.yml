@@ -1,0 +1,9 @@
+services:
+  atypicway:
+    build: .
+    volumes:
+      - ./models:/app/models
+      - ./input:/app/input
+      - ./output:/app/output
+    # Use the 'extract' command by default, expecting input in /app/input
+    command: extract /app/input/sample.wav -o /app/output/result

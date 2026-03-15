@@ -4,17 +4,17 @@ import demucs.pretrained
 import demucs.apply
 import demucs.audio
 from atypicway.audio import load_audio
+import ssl
+from pathlib import Path
 
-def separate_stems(file_path, model_name="htdemucs", device=None):
+def separate_stems(file_path, model_name="htdemucs_6s", device=None):
     """
-    Separate an audio file into 4 stems using Demucs.
-    Args:
-        file_path (str): Path to the audio file.
-        model_name (str): Demucs model name.
-        device (str): Device to use (cpu, cuda, mps).
-    Returns:
-        dict: {stem_name: audio_data}
+    Separate an audio file into stems using Demucs.
+    Models are stored in the local 'models/' directory.
     """
+    # Bypass SSL certificate verification for model download on macOS
+    ssl._create_default_https_context = ssl._create_unverified_context
+
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"Audio file not found: {file_path}")
     
@@ -26,7 +26,15 @@ def separate_stems(file_path, model_name="htdemucs", device=None):
         else:
             device = "cpu"
 
+    # Use local models directory
+    model_repo = Path("models")
+    model_repo.mkdir(exist_ok=True)
+    
+    # We set TORCH_HOME to redirect torch.hub downloads
+    os.environ["TORCH_HOME"] = str(model_repo.absolute())
+
     # Load the model
+    # Demucs usually downloads to TORCH_HOME/hub/checkpoints
     model = demucs.pretrained.get_model(model_name)
     model.to(device)
     model.eval()

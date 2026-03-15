@@ -1,11 +1,7 @@
 import click
-import ssl
 from atypicway.analysis import analyze_bpm, analyze_key, analyze_structure
 from atypicway.separation import separate_stems
 from atypicway.output import save_output
-
-# Bypass SSL certificate verification for model download on macOS
-ssl._create_default_https_context = ssl._create_unverified_context
 
 @click.group()
 def main():
