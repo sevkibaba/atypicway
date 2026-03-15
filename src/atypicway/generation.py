@@ -148,3 +148,22 @@ def generate_stable_audio(prompt, duration=10, model_id="stabilityai/stable-audi
     audio = np.random.uniform(-0.01, 0.01, (2, samples)).astype(np.float32)
     logger.info(f"Stable Audio generation complete (placeholder). Shape: {audio.shape}")
     return audio, sr
+
+def generate_vampnet(audio_path, mask_ratio=0.5, temperature=1.0):
+    """
+    Extend audio using VampNet placeholder.
+    Returns: (audio_data, sample_rate)
+    """
+    logger.info(f"Extending audio with VampNet: {audio_path} (mask: {mask_ratio}, temp: {temperature})")
+    
+    # Load original to get parameters
+    y, sr = librosa.load(audio_path, sr=None, mono=False)
+    
+    # Placeholder: Return original + some noise to simulate extension
+    # In real VampNet, it would be much longer
+    samples = y.shape[-1]
+    noise = np.random.uniform(-0.005, 0.005, y.shape).astype(np.float32)
+    audio = y + noise
+    
+    logger.info(f"VampNet extension complete (placeholder). Shape: {audio.shape}")
+    return audio, sr

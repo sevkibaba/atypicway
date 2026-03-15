@@ -36,7 +36,7 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 3: Step 2 - Stem Generation & Iteration' (Protocol in workflow.md) e173274
 
 ## Phase 4: Step 3 - Stem Extension
-- [ ] Task: Implement dynamic Model Selection dropdown for extension (e.g., VampNet).
+- [~] Task: Implement dynamic Model Selection dropdown for extension (e.g., VampNet).
 - [ ] Task: Implement dynamic parameter inputs that update based on the selected extension model.
 - [ ] Task: Wire the extension logic to a UI action button.
 - [ ] Task: Display the final extended stems with playback.

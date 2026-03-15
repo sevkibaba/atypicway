@@ -10,7 +10,7 @@ import logging
 from atypicway.analysis import analyze_bpm, analyze_key, analyze_structure
 from atypicway.separation import separate_stems
 from atypicway.output import save_output
-from atypicway.generation import generate_riffusion, generate_audiocraft
+from atypicway.generation import generate_riffusion, generate_audiocraft, generate_vampnet
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -96,12 +96,21 @@ def get_variation_data(session_name):
         })
     return results
 
+def get_extension_data(session_name):
+    """Retrieve all extended stem file paths for a session."""
+    if not session_name:
+        return []
+    output_dir = os.path.join("output", session_name, "extensions")
+    if not os.path.exists(output_dir):
+        return []
+    return sorted([os.path.join(output_dir, f) for f in os.listdir(output_dir) if f.endswith(".wav")], reverse=True)
+
 def process_separation(audio_path, segment_bars, progress=gr.Progress()):
     """
     UI callback for stem separation and analysis.
     """
     if audio_path is None:
-        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["No file uploaded.", "", gr.update(), gr.update(value=None), gr.update(choices=[]), [], ""]
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["No file uploaded.", "", gr.update(), gr.update(value=None), gr.update(choices=[]), [], [], ""]
     
     track_filename = os.path.basename(audio_path)
     track_name = os.path.splitext(track_filename)[0]
@@ -155,15 +164,16 @@ def process_separation(audio_path, segment_bars, progress=gr.Progress()):
     session_update = gr.update(choices=get_session_list(), value=track_name)
     part_update = gr.update(choices=get_part_choices(track_name))
     variation_data = get_variation_data(track_name)
+    extension_data = get_extension_data(track_name)
             
     progress(1.0, desc="Everything is ready!")
     gr.Info(f"Session '{track_name}' is ready!")
-    return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}", session_update, gr.update(value=dest_audio_path), part_update, variation_data, "✅ Separation Complete"]
+    return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}", session_update, gr.update(value=dest_audio_path), part_update, variation_data, extension_data, "✅ Separation Complete"]
 
 def load_session(track_name, progress=gr.Progress()):
     """Load an existing session's results."""
     if not track_name:
-        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["", "", gr.update(), gr.update(value=None), gr.update(choices=[]), [], ""]
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["", "", gr.update(), gr.update(value=None), gr.update(choices=[]), [], [], ""]
     
     input_dir = os.path.join("input", track_name)
     audio_path = None
@@ -173,7 +183,7 @@ def load_session(track_name, progress=gr.Progress()):
             audio_path = os.path.join(input_dir, files[0])
             
     if not audio_path:
-        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["File missing.", "", gr.update(), gr.update(value=None), gr.update(choices=[]), [], ""]
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["File missing.", "", gr.update(), gr.update(value=None), gr.update(choices=[]), [], [], ""]
         
     return process_separation(audio_path, 8, progress=progress)
 
@@ -183,30 +193,25 @@ def process_generation(model, prompt, guidance, stable_prompt, stable_steps, sta
     """
     if not session_name:
         return [], "❌ Please select a session first."
-    
     if not selected_parts:
         return get_variation_data(session_name), "⚠️ Please select at least one part."
     
     output_dir = os.path.join("output", session_name, "variations")
     os.makedirs(output_dir, exist_ok=True)
-    
     meta_path = os.path.join(output_dir, "variations.json")
     metadata = {}
     if os.path.exists(meta_path):
         try:
-            with open(meta_path, 'r') as f:
-                metadata = json.load(f)
+            with open(meta_path, 'r') as f: metadata = json.load(f)
         except Exception: pass
 
     status_msgs = []
     num_parts = len(selected_parts)
-    
     for i, part_name in enumerate(selected_parts):
         progress((i / num_parts), desc=get_funny_msg(i + 7))
         stem = part_name.split(" - ")[0].lower()
         idx_str = part_name.split("Part ")[1].split(" ")[0]
         idx = int(idx_str) - 1
-        
         part_path = os.path.join("output", session_name, "segments", stem, f"{stem}_seg_{idx:03d}.wav")
         if not os.path.exists(part_path): continue
             
@@ -235,12 +240,43 @@ def process_generation(model, prompt, guidance, stable_prompt, stable_steps, sta
         else:
             status_msgs.append(f"Failed: {file_name}")
     
-    with open(meta_path, 'w') as f:
-        json.dump(metadata, f)
-        
-    progress(1.0, desc="Done! Check the variations grid.")
+    with open(meta_path, 'w') as f: json.dump(metadata, f)
+    progress(1.0, desc="Generation complete!")
     gr.Info(f"Successfully generated {len(status_msgs)} variation(s)!")
     return get_variation_data(session_name), "✅ Generation Complete"
+
+def process_extension(model, mask_ratio, temperature, selected_stems, session_name, progress=gr.Progress()):
+    """
+    UI callback for extending stems using VampNet.
+    """
+    if not session_name:
+        return [], "❌ Please select a session first."
+    if not selected_stems:
+        return get_extension_data(session_name), "⚠️ Please select at least one stem."
+    
+    output_dir = os.path.join("output", session_name, "extensions")
+    os.makedirs(output_dir, exist_ok=True)
+    
+    status_msgs = []
+    num_stems = len(selected_stems)
+    for i, stem in enumerate(selected_stems):
+        progress((i / num_stems), desc=f"Stretching {stem}...")
+        stem_path = os.path.join("output", session_name, "full_stems", f"{stem.lower()}.wav")
+        if not os.path.exists(stem_path): continue
+            
+        # Extension logic (VampNet placeholder)
+        audio, sr = generate_vampnet(stem_path, mask_ratio=mask_ratio, temperature=temperature)
+        
+        unique_id = int(time.time() * 1000) % 1000000
+        file_name = f"{stem.lower()}_ext_{unique_id}.wav"
+        file_path = os.path.join(output_dir, file_name)
+        
+        audio_to_save = audio.T if audio.ndim == 2 else audio
+        sf.write(file_path, audio_to_save, sr, subtype='PCM_16')
+        status_msgs.append(f"Extended: {file_name}")
+        
+    gr.Info(f"Successfully extended {len(status_msgs)} stem(s)!")
+    return get_extension_data(session_name), "✅ Extension Complete"
 
 def create_ui():
     """
@@ -249,13 +285,13 @@ def create_ui():
     with gr.Blocks(title="AtypicWay - AI Music Creation Studio") as demo:
         gr.Markdown("# AtypicWay - AI Music Creation Studio")
         variation_list = gr.State([])
+        extension_list = gr.State([])
         
         with gr.Row():
-            # Left Sidebar (More Compact)
+            # Left Sidebar
             with gr.Column(scale=1, min_width=180):
                 gr.Markdown("### 👤 User")
-                with gr.Group():
-                    gr.Markdown("**John Doe**\nProducer")
+                with gr.Group(): gr.Markdown("**John Doe**\nProducer")
                 gr.Markdown("---")
                 gr.Markdown("### 📁 Sessions")
                 session_list = gr.Radio(choices=get_session_list(), label="")
@@ -264,7 +300,7 @@ def create_ui():
             # Main Content
             with gr.Column(scale=5):
                 with gr.Tabs() as tabs:
-                    # Step 1: Track Loading & Stem Separation
+                    # Step 1: Reference & Separation
                     with gr.Tab("1. Separation", id=0):
                         with gr.Row():
                             with gr.Column(scale=1):
@@ -294,7 +330,6 @@ def create_ui():
                             with gr.Column(scale=1):
                                 gen_part_selection = gr.CheckboxGroup(choices=[], label="Reference Parts", container=False)
                                 gen_model = gr.Dropdown(choices=["AudioCraft/MusicGen", "Stable Audio", "Riffusion"], label="Model", value="AudioCraft/MusicGen", container=False)
-                                
                                 with gr.Column(visible=True) as musicgen_params:
                                     gen_prompt = gr.Textbox(label="Prompt", placeholder="Describe variation...", lines=2, container=False)
                                     gen_guidance = gr.Slider(minimum=1, maximum=20, value=3, step=0.1, label="Guidance", container=False)
@@ -305,7 +340,6 @@ def create_ui():
                                 with gr.Column(visible=False) as riffusion_params:
                                     riff_prompt = gr.Textbox(label="Prompt", placeholder="Describe variation...", lines=2, container=False)
                                     riff_seed = gr.Number(label="Seed", value=42, container=False)
-                                    
                                 generate_btn = gr.Button("Generate", variant="primary", size="sm")
                                 gen_status = gr.Label(label="Status", container=False)
                             
@@ -324,10 +358,8 @@ def create_ui():
                                                 with gr.Row():
                                                     for v in stem_vars:
                                                         gr.Audio(value=v["path"], label=f"{v['prompt'][:30]}...", interactive=False, container=False, min_width=120)
-                                    
                                     with gr.Accordion("History", open=False):
-                                        for v in v_list:
-                                            gr.Audio(value=v["path"], label=f"{v['name']} - {v['prompt']}", interactive=False, container=False)
+                                        for v in v_list: gr.Audio(value=v["path"], label=f"{v['name']} - {v['prompt']}", interactive=False, container=False)
                     
                     # Step 3: Stem Extension
                     with gr.Tab("3. Extension", id=2):
@@ -339,26 +371,41 @@ def create_ui():
                                     ext_mask = gr.Slider(minimum=0, maximum=1, value=0.5, step=0.01, label="Masking", container=False)
                                     ext_temp = gr.Slider(minimum=0.1, maximum=2.0, value=1.0, step=0.1, label="Temp", container=False)
                                 extend_btn = gr.Button("Extend", variant="primary", size="sm")
+                                ext_status = gr.Label(label="Status", container=False)
                             with gr.Column(scale=3):
-                                extended_gallery = gr.Gallery(label="Final Stems", show_label=False, columns=[2], rows=[4], interactive=False, container=False)
+                                gr.Markdown("#### Extended Stems")
+                                @gr.render(inputs=[extension_list])
+                                def render_extensions(e_list):
+                                    if not e_list:
+                                        gr.Markdown("*No extended stems yet.*")
+                                        return
+                                    for stem in STEM_NAMES:
+                                        stem_lower = stem.lower()
+                                        stem_exts = [e for e in e_list if stem_lower in os.path.basename(e).lower()]
+                                        if stem_exts:
+                                            with gr.Accordion(f"{stem} Extensions", open=True):
+                                                for e in stem_exts:
+                                                    gr.Audio(value=e, label=os.path.basename(e), interactive=False, container=False)
 
         # Wiring
-        separate_btn.click(
-            fn=process_separation,
-            inputs=[reference_audio, segment_length],
-            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio, gen_part_selection, variation_list, gen_status]
-        )
-        session_list.change(
-            fn=load_session,
-            inputs=[session_list],
-            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio, gen_part_selection, variation_list, gen_status]
-        )
+        all_outputs = full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio, gen_part_selection, variation_list, extension_list, gen_status]
+        
+        separate_btn.click(fn=process_separation, inputs=[reference_audio, segment_length], outputs=all_outputs)
+        session_list.change(fn=load_session, inputs=[session_list], outputs=all_outputs)
         refresh_btn.click(fn=lambda: gr.update(choices=get_session_list()), outputs=[session_list])
+        
         generate_btn.click(
             fn=process_generation,
             inputs=[gen_model, gen_prompt, gen_guidance, stable_prompt, stable_steps, stable_guidance, riff_prompt, riff_seed, gen_part_selection, session_list],
             outputs=[variation_list, gen_status]
         )
+        
+        extend_btn.click(
+            fn=process_extension,
+            inputs=[ext_model, ext_mask, ext_temp, ext_stem_selection, session_list],
+            outputs=[extension_list, ext_status]
+        )
+
         def update_gen_params(model):
             return {
                 musicgen_params: gr.update(visible=(model == "AudioCraft/MusicGen")),
