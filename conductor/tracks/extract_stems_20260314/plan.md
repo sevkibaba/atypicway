@@ -21,9 +21,9 @@
 - [x] **Task: Arrangement and Structure Analysis** (c44615d)
     - [x] Write tests to verify the identification of musical sections (e.g., verse, chorus) (Red Phase).
     - [x] Implement structural change detection using `librosa.segment.agglomerative` (Green Phase).
-- [ ] **Task: Integrate Source Separation Model**
-    - [ ] Write a test to verify the existence and availability of the separation model (e.g., Demucs) (Red Phase).
-    - [ ] Implement the integration and inference logic, ensuring local execution and optimization for macOS (Green Phase).
+- [x] **Task: Integrate Source Separation Model** (9ed21b3)
+    - [x] Write a test to verify the existence and availability of the separation model (e.g., Demucs) (Red Phase).
+    - [x] Implement the integration and inference logic, ensuring local execution and optimization for macOS (Green Phase).
 - [ ] **Task: Implement Stem Saving and Output Management**
     - [ ] Write tests to verify the directory structure and metadata saving for stems and analysis (Red Phase).
     - [ ] Implement the logic to save stems and a metadata JSON file in the output folder (Green Phase).
