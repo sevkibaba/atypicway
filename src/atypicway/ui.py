@@ -195,7 +195,11 @@ def create_ui():
                         with gr.Row():
                             with gr.Column(scale=1):
                                 gr.Markdown("#### Select Stems for Variation")
-                                selected_stems_info = gr.Markdown("No stems selected.")
+                                gen_stem_selection = gr.CheckboxGroup(
+                                    choices=["Drums", "Bass", "Other", "Vocals", "Guitar", "Piano"],
+                                    label="Select Stems",
+                                    info="Select the original stems to use as reference for generation."
+                                )
                                 
                                 gen_model = gr.Dropdown(
                                     choices=["AudioCraft/MusicGen", "Stable Audio", "Riffusion"],
@@ -203,13 +207,21 @@ def create_ui():
                                     value="AudioCraft/MusicGen"
                                 )
                                 
+                                # Dynamic parameter containers
                                 with gr.Column(visible=True) as musicgen_params:
                                     gen_prompt = gr.Textbox(label="Prompt", placeholder="e.g., ethereal techno synth")
                                     gen_duration = gr.Slider(minimum=1, maximum=30, value=10, step=1, label="Duration (s)")
+                                    gen_guidance = gr.Slider(minimum=1, maximum=20, value=3, step=0.1, label="Guidance Scale")
                                 
                                 with gr.Column(visible=False) as stable_params:
                                     stable_prompt = gr.Textbox(label="Stable Audio Prompt", placeholder="e.g., driving bassline")
                                     stable_steps = gr.Slider(minimum=10, maximum=100, value=50, step=1, label="Steps")
+                                    stable_guidance = gr.Slider(minimum=1, maximum=20, value=7, step=0.1, label="Guidance")
+                                    
+                                with gr.Column(visible=False) as riffusion_params:
+                                    riff_prompt = gr.Textbox(label="Riffusion Prompt", placeholder="e.g., funky groove")
+                                    riff_duration = gr.Slider(minimum=1, maximum=10, value=5, step=1, label="Duration (s)")
+                                    riff_seed = gr.Number(label="Seed", value=42)
                                     
                                 generate_btn = gr.Button("Generate Variation", variant="primary")
                             
@@ -232,7 +244,11 @@ def create_ui():
                         with gr.Row():
                             with gr.Column(scale=1):
                                 gr.Markdown("#### Select Stems for Extension")
-                                selected_ext_info = gr.Markdown("No stems selected.")
+                                ext_stem_selection = gr.CheckboxGroup(
+                                    choices=["Drums", "Bass", "Other", "Vocals", "Guitar", "Piano"],
+                                    label="Select Stems",
+                                    info="Select stems to extend."
+                                )
                                 
                                 ext_model = gr.Dropdown(
                                     choices=["VampNet"],
@@ -259,16 +275,18 @@ def create_ui():
                                     interactive=False
                                 )
 
+        # Dynamic parameter visibility logic
         def update_gen_params(model):
             return {
                 musicgen_params: gr.update(visible=(model == "AudioCraft/MusicGen")),
-                stable_params: gr.update(visible=(model == "Stable Audio"))
+                stable_params: gr.update(visible=(model == "Stable Audio")),
+                riffusion_params: gr.update(visible=(model == "Riffusion"))
             }
         
         gen_model.change(
             fn=update_gen_params,
             inputs=[gen_model],
-            outputs=[musicgen_params, stable_params]
+            outputs=[musicgen_params, stable_params, riffusion_params]
         )
                         
     return demo
