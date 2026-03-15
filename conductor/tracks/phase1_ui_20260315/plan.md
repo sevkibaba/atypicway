@@ -1,0 +1,31 @@
+# Implementation Plan: Core Workflow (Phase I) UI Implementation
+
+## Phase 1: UI Framework & Infrastructure Setup
+- [ ] Task: Select and set up the UI framework (e.g., Gradio or Streamlit).
+- [ ] Task: Create the basic left-to-right navigation layout structure.
+- [ ] Task: Conductor - User Manual Verification 'Phase 1: UI Framework & Infrastructure Setup' (Protocol in workflow.md)
+
+## Phase 2: Step 1 - Track Loading & Stem Separation
+- [ ] Task: Implement file upload component for reference tracks.
+- [ ] Task: Wire existing Demucs separation logic to a UI action button.
+- [ ] Task: Build UI to display separated stems with native audio playback controls.
+- [ ] Task: Conductor - User Manual Verification 'Phase 2: Step 1 - Track Loading & Stem Separation' (Protocol in workflow.md)
+
+## Phase 3: Step 2 - Stem Generation & Iteration
+- [ ] Task: Implement dynamic Model Selection dropdown for generation (AudioCraft, Stable Audio, etc.).
+- [ ] Task: Implement dynamic parameter inputs that update based on the selected model.
+- [ ] Task: Integrate local generative AI models to UI logic.
+- [ ] Task: Create UI layout to append newly generated stem variations below/next to the original stems.
+- [ ] Task: Conductor - User Manual Verification 'Phase 3: Step 2 - Stem Generation & Iteration' (Protocol in workflow.md)
+
+## Phase 4: Step 3 - Stem Extension
+- [ ] Task: Implement dynamic Model Selection dropdown for extension (e.g., VampNet).
+- [ ] Task: Implement dynamic parameter inputs that update based on the selected extension model.
+- [ ] Task: Wire the extension logic to a UI action button.
+- [ ] Task: Display the final extended stems with playback.
+- [ ] Task: Conductor - User Manual Verification 'Phase 4: Step 3 - Stem Extension' (Protocol in workflow.md)
+
+## Phase 5: File Management & Cleanup
+- [ ] Task: Implement UI controls (e.g., trash icons) for each audio item in the UI.
+- [ ] Task: Add backend logic to safely delete files from the local filesystem and update UI state.
+- [ ] Task: Conductor - User Manual Verification 'Phase 5: File Management & Cleanup' (Protocol in workflow.md)
