@@ -12,9 +12,9 @@ def main():
 @click.argument('reference_track', type=click.Path(exists=True))
 @click.option('--output', '-o', default='output', help='Output directory for stems and metadata.')
 @click.option('--model', '-m', default='htdemucs_6s', help='Demucs model to use.')
-@click.option('--segments', '-s', default=5, type=int, help='Number of segments for arrangement analysis.')
+@click.option('--bars-per-segment', '-b', default=8, type=int, help='Align segment boundaries to this many bars.')
 @click.option('--device', '-d', default=None, help='Device to use (cpu, mps, cuda).')
-def extract(reference_track, output, model, segments, device):
+def extract(reference_track, output, model, bars_per_segment, device):
     """Extract stems and perform musical analysis on a reference track."""
     click.echo(f"Processing: {reference_track}")
     
@@ -22,7 +22,7 @@ def extract(reference_track, output, model, segments, device):
     click.echo("Analyzing BPM, Key, and Structure...")
     bpm = analyze_bpm(reference_track)
     key = analyze_key(reference_track)
-    struct = analyze_structure(reference_track, n_segments=segments, bpm=bpm)
+    struct = analyze_structure(reference_track, bars_per_segment=bars_per_segment, bpm=bpm)
     click.echo(f"  BPM: {bpm:.2f}")
     click.echo(f"  Key: {key}")
     click.echo(f"  Structure: {struct}")
