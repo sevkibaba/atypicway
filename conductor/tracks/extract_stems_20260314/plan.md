@@ -5,9 +5,9 @@
 - [x] **Task: Initialize Python Project** (129fdbf)
     - [x] Create `pyproject.toml` and configure dependencies (e.g., `librosa`, `torch`, `demucs`).
     - [x] Set up a virtual environment and verify installations.
-- [ ] **Task: Basic CLI Structure**
-    - [ ] Implement a minimal CLI using `argparse` or `click`.
-    - [ ] Define the `extract` command with a placeholder for extraction logic.
+- [x] **Task: Basic CLI Structure** (2b91bfd)
+    - [x] Implement a minimal CLI using `argparse` or `click`.
+    - [x] Define the `extract` command with a placeholder for extraction logic.
 - [ ] **Task: Conductor - User Manual Verification 'Phase 1: Project Scaffolding and Environment Setup' (Protocol in workflow.md)**
 
 ## Phase 2: Core Extraction and Musical Intelligence Logic Implementation
