@@ -15,7 +15,7 @@
 - [x] Task: Add profile placeholder to the sidebar. 98ab37b
 - [x] Task: Conductor - User Manual Verification 'Phase 2: Step 1 - Track Loading & Stem Separation' (Protocol in workflow.md) 5dd8d1e
 
-## Phase 3: Step 2 - Stem Generation & Iteration
+## Phase 3: Step 2 - Stem Generation & Iteration [checkpoint: e173274]
 - [x] Task: Implement dynamic Model Selection dropdown for generation (AudioCraft, Stable Audio, etc.). 80bb40b
 - [x] Task: Implement dynamic parameter inputs that update based on the selected model. 80bb40b
 - [x] Task: Integrate local generative AI models to UI logic. 80bb40b
@@ -27,13 +27,13 @@
 - [x] Task: Fix variation gallery visibility/corruption issue in Step 2. 2261a91
 - [x] Task: Remove manual duration parameters and implement 1-to-1 length duplication for each selected part. efac2e4
 - [x] Task: Show durations in the part selection checkbox group labels. efac2e4
-- [x] Task: Ensure previously generated variations are displayed when reloading a session. 064457d
+- [x] Task: Ensure previously generated variations are displayed when reloading a session. 1a87793
 - [x] Task: Add more logging, I want to see in the backend what is going on detailed way. f273666
 - [x] Task: Add progress bar and humorous messages to the UI. f273666
 - [x] Task: Add prompt to the variation. a1c3d3b
 - [x] Task: Make items smaller in the UI. a1c3d3b
-- [x] Task: Conductor - User Manual Verification 'Phase 3: Step 2 - Stem Generation & Iteration' (Protocol in workflow.md) fd2219c
 - [x] Task: Make it obvious when a variation is finished. fd2219c
+- [x] Task: Conductor - User Manual Verification 'Phase 3: Step 2 - Stem Generation & Iteration' (Protocol in workflow.md) e173274
 
 ## Phase 4: Step 3 - Stem Extension
 - [ ] Task: Implement dynamic Model Selection dropdown for extension (e.g., VampNet).
