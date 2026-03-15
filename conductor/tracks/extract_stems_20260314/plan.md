@@ -31,9 +31,9 @@
 
 ## Phase 3: Final Verification and Integration
 
-- [ ] **Task: End-to-End Extraction Flow Verification**
-    - [ ] Create a comprehensive integration test that runs the full CLI command on a sample reference track.
-    - [ ] Verify the quality and correctness of all 4 extracted stems.
+- [x] **Task: End-to-End Extraction Flow Verification** (ed67a86)
+    - [x] Create a comprehensive integration test that runs the full CLI command on a sample reference track.
+    - [x] Verify the quality and correctness of all 6 extracted stems.
 - [ ] **Task: Refactor and Optimize Performance**
     - [ ] Review extraction logic and optimize for inference speed on Apple Silicon.
     - [ ] Refactor code for better maintainability and clarity.
