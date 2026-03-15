@@ -15,9 +15,9 @@
 - [x] **Task: Implement Audio Loading** (9451fc7)
     - [x] Write tests for audio file validation and loading (Red Phase).
     - [x] Implement robust loading logic for WAV, MP3, and FLAC (Green Phase).
-- [ ] **Task: BPM and Musical Key Detection**
-    - [ ] Write tests for BPM and musical key detection (Red Phase).
-    - [ ] Integrate `madmom` or `essentia` for high-precision beat and key detection (Green Phase).
+- [x] **Task: BPM and Musical Key Detection** (6aaf004)
+    - [x] Write tests for BPM and musical key detection (Red Phase).
+    - [x] Integrate `librosa` for BPM and key detection (Green Phase).
 - [ ] **Task: Arrangement and Structure Analysis**
     - [ ] Write tests to verify the identification of musical sections (e.g., verse, chorus) (Red Phase).
     - [ ] Implement structural change detection using `scikit-learn` and clustering of spectral features (Green Phase).
