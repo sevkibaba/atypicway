@@ -24,9 +24,9 @@
 - [x] **Task: Integrate Source Separation Model** (9ed21b3)
     - [x] Write a test to verify the existence and availability of the separation model (e.g., Demucs) (Red Phase).
     - [x] Implement the integration and inference logic, ensuring local execution and optimization for macOS (Green Phase).
-- [ ] **Task: Implement Stem Saving and Output Management**
-    - [ ] Write tests to verify the directory structure and metadata saving for stems and analysis (Red Phase).
-    - [ ] Implement the logic to save stems and a metadata JSON file in the output folder (Green Phase).
+- [x] **Task: Implement Stem Saving and Output Management** (60a1ad1)
+    - [x] Write tests to verify the directory structure and metadata saving for stems and analysis (Red Phase).
+    - [x] Implement the logic to save stems and a metadata JSON file in the output folder (Green Phase).
 - [ ] **Task: Conductor - User Manual Verification 'Phase 2: Core Extraction and Musical Intelligence Logic Implementation' (Protocol in workflow.md)**
 
 ## Phase 3: Final Verification and Integration
