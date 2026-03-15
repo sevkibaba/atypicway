@@ -17,6 +17,7 @@ dependencies = [
     "click",
     "numpy",
     "gradio",
+    "audiocraft",
 ]
 
 [project.optional-dependencies]

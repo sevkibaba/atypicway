@@ -24,9 +24,8 @@ def test_ui_reference_upload(temp_audio_file):
     # Extract the audio component from the UI blocks
     audio_comp = None
     for block in demo.blocks.values():
-        if hasattr(block, 'label') and block.label == "Reference Track":
+        if hasattr(block, 'label') and block.label == "Reference":
             audio_comp = block
-            break
-            
+            break            
     assert audio_comp is not None
     assert audio_comp.type == "filepath"
