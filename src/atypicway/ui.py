@@ -42,14 +42,40 @@ def get_part_choices(session_name):
                 choices.append(f"{stem} - Part {part_idx} ({duration:.2f}s)")
     return choices
 
+def get_variation_galleries(session_name):
+    """Retrieve all variations for a session and prepare gallery items."""
+    if not session_name:
+        return [[]]*7
+        
+    output_dir = os.path.join("output", session_name, "variations")
+    if not os.path.exists(output_dir):
+        return [[]]*7
+        
+    all_vars = sorted([f for f in os.listdir(output_dir) if f.endswith(".wav")])
+    
+    stem_galleries = []
+    for stem in STEM_NAMES:
+        stem_lower = stem.lower()
+        stem_vars = []
+        for v in all_vars:
+            if stem_lower in v:
+                stem_vars.append((os.path.join(output_dir, v), v))
+        stem_galleries.append(stem_vars)
+        
+    all_gallery = []
+    for v in all_vars:
+        all_gallery.append((os.path.join(output_dir, v), v))
+        
+    return stem_galleries + [all_gallery]
+
 def process_separation(audio_path, segment_bars):
     """
     UI callback for stem separation and analysis.
-    Returns: [full_stems... (6), stem1_segs... (12), ..., stem6_segs... (12), BPM, Key, session_list, reference_audio, gen_part_selection]
-    Total outputs: 6 + 6*12 + 2 + 1 + 1 + 1 = 83
+    Returns: [full_stems... (6), stem1_segs... (12), ..., stem6_segs... (12), BPM, Key, session_list, reference_audio, gen_part_selection, stem_galleries (6), all_vars_gallery, gen_status]
+    Total outputs: 6 + 6*12 + 2 + 1 + 1 + 1 + 6 + 1 + 1 = 91
     """
     if audio_path is None:
-        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["No file uploaded.", "", gr.update(), gr.update(value=None), gr.update(choices=[])]
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["No file uploaded.", "", gr.update(), gr.update(value=None), gr.update(choices=[])] + [[]]*7 + [""]
     
     # 0. Prepare Folder Structure
     track_filename = os.path.basename(audio_path)
@@ -113,13 +139,16 @@ def process_separation(audio_path, segment_bars):
     session_update = gr.update(choices=get_session_list(), value=track_name)
     part_choices = get_part_choices(track_name)
     part_update = gr.update(choices=part_choices)
+    
+    # Retrieve variations
+    variation_galleries = get_variation_galleries(track_name)
             
-    return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}", session_update, gr.update(value=dest_audio_path), part_update]
+    return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}", session_update, gr.update(value=dest_audio_path), part_update] + variation_galleries + ["Session loaded."]
 
 def load_session(track_name):
     """Load an existing session's results."""
     if not track_name:
-        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["", "", gr.update(), gr.update(value=None), gr.update(choices=[])]
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["", "", gr.update(), gr.update(value=None), gr.update(choices=[])] + [[]]*7 + [""]
     
     input_dir = os.path.join("input", track_name)
     
@@ -131,7 +160,7 @@ def load_session(track_name):
             audio_path = os.path.join(input_dir, files[0])
             
     if not audio_path:
-        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["File missing.", "", gr.update(), gr.update(value=None), gr.update(choices=[])]
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["File missing.", "", gr.update(), gr.update(value=None), gr.update(choices=[])] + [[]]*7 + [""]
         
     return process_separation(audio_path, 8)
 
@@ -169,7 +198,6 @@ def process_generation(model, prompt, guidance, stable_prompt, stable_steps, sta
         if model == "AudioCraft/MusicGen":
             audio, sr = generate_audiocraft(prompt, duration=target_duration)
         elif model == "Stable Audio":
-            # Placeholder for Stable Audio
             sr = 44100
             audio = np.random.uniform(-0.01, 0.01, (2, int(target_duration * sr))).astype(np.float32)
         elif model == "Riffusion":
@@ -182,36 +210,19 @@ def process_generation(model, prompt, guidance, stable_prompt, stable_steps, sta
         file_name = f"{stem}p{idx+1}_variation_{timestamp}.wav"
         file_path = os.path.join(output_dir, file_name)
         
-        # Audio preprocessing for browser compatibility
-        # Convert to (samples, channels)
+        # Audio preprocessing
         audio_to_save = audio.T if audio.ndim == 2 else audio
-        
-        # Ensure it's not empty and clip to valid range
         if audio_to_save.size > 0:
             audio_to_save = np.clip(audio_to_save, -1.0, 1.0)
-            # Save as 16-bit PCM for widest browser support
             sf.write(file_path, audio_to_save, sr, subtype='PCM_16')
             status_msgs.append(f"Generated: {file_name} ({target_duration:.2f}s @ {sr}Hz)")
         else:
             status_msgs.append(f"Failed to generate: {file_name}")
     
-    # Prepare galleries
-    all_vars = sorted([f for f in os.listdir(output_dir) if f.endswith(".wav")])
-    
-    stem_galleries = []
-    for stem in STEM_NAMES:
-        stem_lower = stem.lower()
-        stem_vars = []
-        for v in all_vars:
-            if stem_lower in v:
-                stem_vars.append((os.path.join(output_dir, v), v))
-        stem_galleries.append(stem_vars)
+    # Prepare galleries using helper
+    variation_galleries = get_variation_galleries(session_name)
         
-    all_gallery = []
-    for v in all_vars:
-        all_gallery.append((os.path.join(output_dir, v), v))
-        
-    return stem_galleries + [all_gallery, "\n".join(status_msgs)]
+    return variation_galleries + ["\n".join(status_msgs)]
 
 def create_ui():
     """
@@ -293,7 +304,7 @@ def create_ui():
                                     value="AudioCraft/MusicGen"
                                 )
                                 
-                                # Dynamic parameter containers (Duration removed)
+                                # Dynamic parameter containers
                                 with gr.Column(visible=True) as musicgen_params:
                                     gen_prompt = gr.Textbox(label="Prompt", placeholder="e.g., ethereal techno synth", lines=2)
                                     gen_guidance = gr.Slider(minimum=1, maximum=20, value=3, step=0.1, label="Guidance Scale")
@@ -367,17 +378,20 @@ def create_ui():
                                     interactive=False
                                 )
 
-        # Wiring Step 1 
+        # Wiring
+        # All galleries and status message components for Step 2 persistence
+        gen_outputs = stem_galleries + [variations_gallery, gen_status]
+
         separate_btn.click(
             fn=process_separation,
             inputs=[reference_audio, segment_length],
-            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio, gen_part_selection]
+            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio, gen_part_selection] + gen_outputs
         )
         
         session_list.change(
             fn=load_session,
             inputs=[session_list],
-            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio, gen_part_selection]
+            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio, gen_part_selection] + gen_outputs
         )
         
         refresh_btn.click(
@@ -386,7 +400,6 @@ def create_ui():
             outputs=[session_list]
         )
 
-        # Wire Step 2
         generate_btn.click(
             fn=process_generation,
             inputs=[
@@ -395,7 +408,7 @@ def create_ui():
                 riff_prompt, riff_seed,
                 gen_part_selection, session_list
             ],
-            outputs=stem_galleries + [variations_gallery, gen_status]
+            outputs=gen_outputs
         )
 
         # Dynamic parameter visibility logic
