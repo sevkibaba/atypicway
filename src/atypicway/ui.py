@@ -19,11 +19,11 @@ def get_session_list():
 def process_separation(audio_path, segment_bars):
     """
     UI callback for stem separation and analysis.
-    Returns: [full_stems... (6), stem1_segs... (12), ..., stem6_segs... (12), BPM, Key, updated session_list]
-    Total outputs: 6 + 6*12 + 2 + 1 = 81
+    Returns: [full_stems... (6), stem1_segs... (12), ..., stem6_segs... (12), BPM, Key, session_list, reference_audio]
+    Total outputs: 6 + 6*12 + 2 + 1 + 1 = 82
     """
     if audio_path is None:
-        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["No file uploaded.", "", gr.update()]
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["No file uploaded.", "", gr.update(), gr.update(value=None)]
     
     # 0. Prepare Folder Structure
     track_filename = os.path.basename(audio_path)
@@ -86,27 +86,26 @@ def process_separation(audio_path, segment_bars):
     # Session list update
     session_update = gr.update(choices=get_session_list(), value=track_name)
             
-    return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}", session_update]
+    return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}", session_update, gr.update(value=dest_audio_path)]
 
 def load_session(track_name):
     """Load an existing session's results."""
     if not track_name:
-        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["", "", gr.update()]
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["", "", gr.update(), gr.update(value=None)]
     
     input_dir = os.path.join("input", track_name)
-    output_dir = os.path.join("output", track_name)
     
     # We need to find the original track path in input_dir
     audio_path = None
     if os.path.exists(input_dir):
-        files = [f for f in os.listdir(input_dir) if f.endswith((".wav", ".mp3", ".flac"))]
+        files = sorted([f for f in os.listdir(input_dir) if f.endswith((".wav", ".mp3", ".flac"))])
         if files:
             audio_path = os.path.join(input_dir, files[0])
             
     if not audio_path:
-        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["File missing.", "", gr.update()]
+        return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["File missing.", "", gr.update(), gr.update(value=None)]
         
-    return process_separation(audio_path, 8) # segment_bars doesn't matter much for loading existing metadata
+    return process_separation(audio_path, 8)
 
 def create_ui():
     """
@@ -174,14 +173,14 @@ def create_ui():
                         separate_btn.click(
                             fn=process_separation,
                             inputs=[reference_audio, segment_length],
-                            outputs=full_stems + all_segments + [output_bpm, output_key, session_list]
+                            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio]
                         )
                         
                         # Wire Session Switching
                         session_list.change(
                             fn=load_session,
                             inputs=[session_list],
-                            outputs=full_stems + all_segments + [output_bpm, output_key, session_list]
+                            outputs=full_stems + all_segments + [output_bpm, output_key, session_list, reference_audio]
                         )
                         
                         refresh_btn.click(
