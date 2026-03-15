@@ -27,10 +27,15 @@ class TestOutputManagement(unittest.TestCase):
         # Check if directory exists
         self.assertTrue(os.path.exists(self.output_dir))
         
-        # Check if stems exist
+        # Check if full stems exist
+        full_stems_dir = os.path.join(self.output_dir, 'full_stems')
         for name in self.stems:
-            self.assertTrue(os.path.exists(os.path.join(self.output_dir, f"{name}.wav")))
+            self.assertTrue(os.path.exists(os.path.join(full_stems_dir, f"{name}.wav")))
             
+        # Check if segments exist (at least for one stem)
+        segments_dir = os.path.join(self.output_dir, 'segments')
+        self.assertTrue(os.path.exists(os.path.join(segments_dir, 'drums', 'drums_seg_000.wav')))
+
         # Check if metadata.json exists
         metadata_path = os.path.join(self.output_dir, 'metadata.json')
         self.assertTrue(os.path.exists(metadata_path))

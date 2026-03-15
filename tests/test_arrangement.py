@@ -3,6 +3,7 @@ import os
 import numpy as np
 import soundfile as sf
 from atypicway.analysis import analyze_structure
+from unittest.mock import patch
 
 class TestArrangementAnalysis(unittest.TestCase):
     def setUp(self):
@@ -22,16 +23,25 @@ class TestArrangementAnalysis(unittest.TestCase):
         sf.write(self.struct_file, y, sr)
 
     def test_analyze_structure(self):
-        boundaries = analyze_structure(self.struct_file)
-        # Should have at least one boundary around 5 seconds
-        # librosa's boundary detection might return multiple points or frames
-        # We'll check if any boundary is close to 5.0
-        found = False
-        for b in boundaries:
-            if abs(b - 5.0) < 1.0: # 1 second tolerance
-                found = True
-                break
-        self.assertTrue(found, f"No boundary detected near 5.0s. Boundaries: {boundaries}")
+        # The new logic snaps to 8-bar boundaries.
+        # At 120 BPM, 1 bar = 2s, 8 bars = 16s.
+        # Our 10s sample is too short for a 16s boundary.
+        # Let's mock analyze_bpm to return a high BPM so 8 bars fits in 10s.
+        # 120 BPM -> 16s
+        # 240 BPM -> 8s
+        # 480 BPM -> 4s
+        with patch('atypicway.analysis.analyze_bpm') as mock_bpm:
+            mock_bpm.return_value = 480.0
+            boundaries = analyze_structure(self.struct_file)
+            
+            # 480 BPM -> 1 bar = 0.5s -> 8 bars = 4s.
+            # Rough boundaries should be snapped to 0, 4, 8...
+            found = False
+            for b in boundaries:
+                if abs(b - 4.0) < 0.1 or abs(b - 8.0) < 0.1:
+                    found = True
+                    break
+            self.assertTrue(found, f"No bar-aligned boundary detected. Boundaries: {boundaries}")
 
     def tearDown(self):
         # Clean up
