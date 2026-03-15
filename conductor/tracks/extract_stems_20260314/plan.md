@@ -10,7 +10,7 @@
     - [x] Define the `extract` command with a placeholder for extraction logic.
 - [x] **Task: Conductor - User Manual Verification 'Phase 1: Project Scaffolding and Environment Setup' (Protocol in workflow.md)** (41b015e)
 
-## Phase 2: Core Extraction and Musical Intelligence Logic Implementation
+## Phase 2: Core Extraction and Musical Intelligence Logic Implementation [checkpoint: 09c4c35]
 
 - [x] **Task: Implement Audio Loading** (9451fc7)
     - [x] Write tests for audio file validation and loading (Red Phase).
@@ -27,7 +27,7 @@
 - [x] **Task: Implement Stem Saving and Output Management** (60a1ad1)
     - [x] Write tests to verify the directory structure and metadata saving for stems and analysis (Red Phase).
     - [x] Implement the logic to save stems and a metadata JSON file in the output folder (Green Phase).
-- [ ] **Task: Conductor - User Manual Verification 'Phase 2: Core Extraction and Musical Intelligence Logic Implementation' (Protocol in workflow.md)**
+- [x] **Task: Conductor - User Manual Verification 'Phase 2: Core Extraction and Musical Intelligence Logic Implementation' (Protocol in workflow.md)** (09c4c35)
 
 ## Phase 3: Final Verification and Integration
 
