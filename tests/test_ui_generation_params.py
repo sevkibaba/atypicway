@@ -28,15 +28,14 @@ def test_ui_generation_model_params():
     assert gen_model is not None
     # Wait, Riffusion params might not be added yet
     
-def test_ui_stem_selection_exists():
-    """Test that Step 2 has a stem selection mechanism."""
+def test_ui_part_selection_exists():
+    """Test that Step 2 has a part selection mechanism."""
     demo = create_ui()
     
     checkbox_group = None
     for block in demo.blocks.values():
-        if isinstance(block, gr.CheckboxGroup) and "Select Stems" in (block.label or ""):
+        if isinstance(block, gr.CheckboxGroup) and "Select Parts" in (block.label or ""):
             checkbox_group = block
             break
             
-    # This will fail initially as I haven't added it yet
     assert checkbox_group is not None
