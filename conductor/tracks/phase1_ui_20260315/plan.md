@@ -1,8 +1,8 @@
 # Implementation Plan: Core Workflow (Phase I) UI Implementation
 
 ## Phase 1: UI Framework & Infrastructure Setup
-- [ ] Task: Select and set up the UI framework (e.g., Gradio or Streamlit).
-- [ ] Task: Create the basic left-to-right navigation layout structure.
+- [x] Task: Select and set up the UI framework (e.g., Gradio or Streamlit). 1abbc3a
+- [x] Task: Create the basic left-to-right navigation layout structure. 174d47e
 - [ ] Task: Conductor - User Manual Verification 'Phase 1: UI Framework & Infrastructure Setup' (Protocol in workflow.md)
 
 ## Phase 2: Step 1 - Track Loading & Stem Separation

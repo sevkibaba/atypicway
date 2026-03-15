@@ -143,6 +143,10 @@ Before marking any task complete, verify:
 
 **AI AGENT INSTRUCTION: This section should be adapted to the project's specific language, framework, and build tools.**
 
+### Running python
+
+use .venv for python and test runnings.
+
 ### Setup
 ```bash
 # Example: Commands to set up the development environment (e.g., install dependencies, configure database)
