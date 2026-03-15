@@ -16,9 +16,11 @@ The AI Music Creation Studio is a CLI-based tool designed to empower both profes
 - **Seamless DAW Integration:** Generated stems are exported to dedicated folders, ready for final mixing and mastering in any major DAW (Ableton, Logic, FL Studio, etc.).
 
 ## Key Features (Priority Focus)
-- **Musical Intelligence (Detection):** Automatically detect BPM, musical key, and structural arrangement (e.g., Intro, Verse, Chorus) of reference tracks to ensure seamless generation and extension.
+- **Musical Intelligence (Detection):** Automatically detect BPM, musical key, and structural arrangement (e.g., Intro, Verse, Chorus) of reference tracks. Boundaries are aligned with musical bars for precise arrangement building.
 - **VampNet Stem Extension:** Utilize VampNet's generative power to separate and extend curated stems into full-length sections or complete songs.
 - **Sample Generation:** Generate high-quality samples and loops using AudioCraft (MusicGen), Stable Audio, and Riffusion, tailored to the user's creative needs.
+- **Granular Stem Extraction:** Separate audio into up to 6 distinct stems (Drums, Bass, Vocals, Other, Guitar, Piano) using state-of-the-art models like Demucs.
+- **Automatic Stem Splitting:** Automatically divide extracted stems into musical segments based on structural arrangement analysis, facilitating immediate sample preparation.
 - **Folder-Based Export:** Simple and reliable export of rendered stems and samples to a designated output folder for easy import into a DAW.
 
 ## Roadmap & Enhancements
