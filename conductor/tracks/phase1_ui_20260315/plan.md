@@ -6,9 +6,13 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 1: UI Framework & Infrastructure Setup' (Protocol in workflow.md) 3f43ac6
 
 ## Phase 2: Step 1 - Track Loading & Stem Separation
-- [ ] Task: Implement file upload component for reference tracks.
-- [ ] Task: Wire existing Demucs separation logic to a UI action button.
-- [ ] Task: Build UI to display separated stems with native audio playback controls.
+- [x] Task: Implement file upload component for reference tracks. 8c3295c
+- [x] Task: Wire existing Demucs separation logic to a UI action button. fd0612e
+- [x] Task: Build UI to display separated stems with native audio playback controls. a14b488
+- [x] Task: Implement track-specific folder structure and redundancy check. 6f6b6ec
+- [x] Task: Build collapsible UI for stems and their segments. 6f6b6ec
+- [x] Task: Implement session management with a left sidebar. 98ab37b
+- [x] Task: Add profile placeholder to the sidebar. 98ab37b
 - [ ] Task: Conductor - User Manual Verification 'Phase 2: Step 1 - Track Loading & Stem Separation' (Protocol in workflow.md)
 
 ## Phase 3: Step 2 - Stem Generation & Iteration
