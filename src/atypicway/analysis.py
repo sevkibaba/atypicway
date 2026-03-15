@@ -1,18 +1,22 @@
 import librosa
 import numpy as np
 from atypicway.audio import load_audio
+import logging
+
+logger = logging.getLogger(__name__)
 
 def analyze_bpm(file_path):
     """
     Analyze the BPM of an audio track with higher precision.
     """
+    logger.info(f"Analyzing BPM for {file_path}")
     y, sr = load_audio(file_path)
     # Get local tempo estimates
     onset_env = librosa.onset.onset_strength(y=y, sr=sr)
-    # librosa.feature.tempo can use a prior
-    # but for a simpler version we'll just use it without one
     tempo = librosa.feature.tempo(onset_envelope=onset_env, sr=sr, aggregate=np.median)
-    return float(tempo[0])
+    bpm = float(tempo[0])
+    logger.info(f"Detected BPM: {bpm:.2f}")
+    return bpm
 
 def analyze_key(file_path):
     """
@@ -20,6 +24,7 @@ def analyze_key(file_path):
     Simplified version using chroma features.
     Returns: string like "C", "A", etc.
     """
+    logger.info(f"Detecting musical key for {file_path}")
     y, sr = load_audio(file_path)
     y_harmonic, _ = librosa.effects.hpss(y)
     chroma = librosa.feature.chroma_cqt(y=y_harmonic, sr=sr)
@@ -27,37 +32,33 @@ def analyze_key(file_path):
     
     notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
     strongest_note_idx = np.argmax(mean_chroma)
-    return notes[strongest_note_idx]
+    detected_key = notes[strongest_note_idx]
+    logger.info(f"Detected key: {detected_key}")
+    return detected_key
 
 def analyze_structure(file_path, bars_per_segment=8, bpm=None):
     """
     Analyze the structure of an audio track to identify segments.
     Aligns boundaries with musical bars based on BPM and user-defined bar length.
-    Args:
-        file_path (str): Path to the audio file.
-        bars_per_segment (int): Number of bars per segment for snapping.
-        bpm (float): BPM of the track. If None, it will be analyzed.
-    Returns:
-        list: Times of segment boundaries in seconds.
     """
+    logger.info(f"Analyzing track structure for {file_path} (bars per segment: {bars_per_segment})")
     y, sr = load_audio(file_path)
     
     if bpm is None:
         bpm = analyze_bpm(file_path)
     
     # Calculate bar length in seconds (assuming 4/4)
-    # 60 / BPM = beat length
-    # 4 beats = 1 bar
     bar_length = (60.0 / bpm) * 4.0
+    logger.debug(f"Calculated bar length: {bar_length:.3f}s")
     
     # Extract features for boundary detection
     mfcc = librosa.feature.mfcc(y=y, sr=sr)
     
     # Use agglomerative clustering to get rough boundaries first
-    # We'll suggest a number of segments based on total bars / bars_per_segment
     duration = librosa.get_duration(y=y, sr=sr)
     total_bars = duration / bar_length
     n_suggested = max(1, int(total_bars / bars_per_segment))
+    logger.debug(f"Duration: {duration:.2f}s, Total bars: {total_bars:.2f}, Suggested segments: {n_suggested}")
     
     rough_boundaries = librosa.segment.agglomerative(mfcc, n_suggested)
     rough_times = librosa.frames_to_time(rough_boundaries, sr=sr)
@@ -71,12 +72,12 @@ def analyze_structure(file_path, bars_per_segment=8, bpm=None):
     for t in rough_times:
         if t < 1.0: # Skip the very beginning
             continue
-        # Find nearest segment boundary
         multiple = round(t / segment_length)
         aligned_t = multiple * segment_length
-        # Ensure it's within audio duration
         if aligned_t < duration:
             aligned_times.add(aligned_t)
             
-    # Sort and return unique boundaries
-    return sorted(list(aligned_times))
+    result = sorted(list(aligned_times))
+    logger.info(f"Structure analysis complete. Found {len(result)} segments.")
+    logger.debug(f"Segment boundaries (s): {result}")
+    return result

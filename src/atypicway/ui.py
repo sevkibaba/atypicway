@@ -6,13 +6,36 @@ import shutil
 import soundfile as sf
 import librosa
 import time
+import logging
 from atypicway.analysis import analyze_bpm, analyze_key, analyze_structure
 from atypicway.separation import separate_stems
 from atypicway.output import save_output
 from atypicway.generation import generate_riffusion, generate_audiocraft
 
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
+
 MAX_SEGMENTS = 12
 STEM_NAMES = ["Drums", "Bass", "Other", "Vocals", "Guitar", "Piano"]
+
+HUMOROUS_MESSAGES = [
+    "Feeding the AI some MIDI snacks...",
+    "Teaching the AI how to dance...",
+    "Polishing the bass until it shines...",
+    "Asking the drummer to stay on beat...",
+    "Herding the musical notes into their pens...",
+    "Convincing the AI that techno is actually jazz...",
+    "Searching for the lost chord...",
+    "Adding some secret sauce to the synth...",
+    "Calibrating the virtual disco ball...",
+    "Tuning the pixels into frequencies...",
+    "Waking up the digital orchestra...",
+    "Applying some musical glitter...",
+]
+
+def get_funny_msg(idx):
+    return HUMOROUS_MESSAGES[idx % len(HUMOROUS_MESSAGES)]
 
 def get_session_list():
     """List all available sessions from the output directory."""
@@ -56,7 +79,7 @@ def get_variation_data(session_name):
         
     return sorted([os.path.join(output_dir, f) for f in os.listdir(output_dir) if f.endswith(".wav")], reverse=True)
 
-def process_separation(audio_path, segment_bars):
+def process_separation(audio_path, segment_bars, progress=gr.Progress()):
     """
     UI callback for stem separation and analysis.
     """
@@ -66,6 +89,9 @@ def process_separation(audio_path, segment_bars):
     track_filename = os.path.basename(audio_path)
     track_name = os.path.splitext(track_filename)[0]
     
+    progress(0, desc=get_funny_msg(0))
+    logger.info(f"Starting process_separation for {track_name}")
+    
     input_dir = os.path.join("input", track_name)
     output_dir = os.path.join("output", track_name)
     os.makedirs(input_dir, exist_ok=True)
@@ -73,21 +99,37 @@ def process_separation(audio_path, segment_bars):
     
     dest_audio_path = os.path.join(input_dir, track_filename)
     if not os.path.exists(dest_audio_path):
+        logger.debug(f"Copying {audio_path} to {dest_audio_path}")
         shutil.copy(audio_path, dest_audio_path)
         
     metadata_path = os.path.join(output_dir, "metadata.json")
     if os.path.exists(metadata_path):
+        progress(0.5, desc="Restoring existing session... (Speedy!)")
+        logger.info(f"Loading existing session: {track_name}")
         with open(metadata_path, 'r') as f:
             metadata = json.load(f)
         bpm = metadata.get('bpm', 120.0)
         key = metadata.get('key', 'Unknown')
     else:
+        progress(0.1, desc=get_funny_msg(1))
+        logger.info(f"Analyzing {track_name}...")
         bpm = analyze_bpm(dest_audio_path)
+        
+        progress(0.2, desc=get_funny_msg(2))
         key = analyze_key(dest_audio_path)
+        
+        progress(0.3, desc=get_funny_msg(3))
         struct = analyze_structure(dest_audio_path, bars_per_segment=segment_bars, bpm=bpm)
+        
+        progress(0.4, desc=get_funny_msg(4))
+        logger.info("Extracting stems (this takes time, be patient with the AI)...")
         stems = separate_stems(dest_audio_path)
+        
+        progress(0.8, desc=get_funny_msg(5))
+        logger.info("Saving results...")
         save_output(output_dir, stems, {'bpm': bpm, 'key': key, 'boundaries': struct}, 44100)
     
+    progress(0.9, desc=get_funny_msg(6))
     stem_order = [s.lower() for s in STEM_NAMES]
     full_stems_dir = os.path.join(output_dir, "full_stems")
     segments_dir = os.path.join(output_dir, "segments")
@@ -105,16 +147,20 @@ def process_separation(audio_path, segment_bars):
             segment_updates.append(gr.update(value=seg_path if os.path.exists(seg_path) else None, visible=os.path.exists(seg_path)))
             
     session_update = gr.update(choices=get_session_list(), value=track_name)
-    part_update = gr.update(choices=get_part_choices(track_name))
+    part_choices = get_part_choices(track_name)
+    part_update = gr.update(choices=part_choices)
     variation_data = get_variation_data(track_name)
             
+    progress(1.0, desc="Everything is ready! Let's make some noise.")
+    logger.info(f"process_separation complete for {track_name}")
     return full_stem_updates + segment_updates + [f"BPM: {bpm:.2f}", f"Key: {key}", session_update, gr.update(value=dest_audio_path), part_update, variation_data, "Session loaded."]
 
-def load_session(track_name):
+def load_session(track_name, progress=gr.Progress()):
     """Load an existing session's results."""
     if not track_name:
         return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["", "", gr.update(), gr.update(value=None), gr.update(choices=[]), [], ""]
     
+    logger.info(f"load_session called for {track_name}")
     input_dir = os.path.join("input", track_name)
     audio_path = None
     if os.path.exists(input_dir):
@@ -123,11 +169,12 @@ def load_session(track_name):
             audio_path = os.path.join(input_dir, files[0])
             
     if not audio_path:
+        logger.warning(f"Audio file missing for session {track_name}")
         return [gr.update(value=None, visible=True)] * 6 + [gr.update(value=None, visible=False)] * (6 * MAX_SEGMENTS) + ["File missing.", "", gr.update(), gr.update(value=None), gr.update(choices=[]), [], ""]
         
-    return process_separation(audio_path, 8)
+    return process_separation(audio_path, 8, progress=progress)
 
-def process_generation(model, prompt, guidance, stable_prompt, stable_steps, stable_guidance, riff_prompt, riff_seed, selected_parts, session_name):
+def process_generation(model, prompt, guidance, stable_prompt, stable_steps, stable_guidance, riff_prompt, riff_seed, selected_parts, session_name, progress=gr.Progress()):
     """
     UI callback for generating audio variations.
     """
@@ -137,19 +184,27 @@ def process_generation(model, prompt, guidance, stable_prompt, stable_steps, sta
     if not selected_parts:
         return get_variation_data(session_name), "Please select at least one part for reference."
     
+    logger.info(f"Starting generation for session {session_name} using {model}")
     output_dir = os.path.join("output", session_name, "variations")
     os.makedirs(output_dir, exist_ok=True)
     
     status_msgs = []
-    for part_name in selected_parts:
+    num_parts = len(selected_parts)
+    
+    for i, part_name in enumerate(selected_parts):
+        progress((i / num_parts), desc=get_funny_msg(i + 7))
+        
         stem = part_name.split(" - ")[0].lower()
         idx_str = part_name.split("Part ")[1].split(" ")[0]
         idx = int(idx_str) - 1
         
         part_path = os.path.join("output", session_name, "segments", stem, f"{stem}_seg_{idx:03d}.wav")
-        if not os.path.exists(part_path): continue
+        if not os.path.exists(part_path):
+            logger.error(f"Part path not found: {part_path}")
+            continue
             
         target_duration = librosa.get_duration(path=part_path)
+        logger.info(f"Generating variation for {stem} part {idx+1} ({target_duration:.2f}s)")
         
         if model == "AudioCraft/MusicGen":
             audio, sr = generate_audiocraft(prompt, duration=target_duration)
@@ -169,9 +224,12 @@ def process_generation(model, prompt, guidance, stable_prompt, stable_steps, sta
             audio_to_save = np.clip(audio_to_save, -1.0, 1.0)
             sf.write(file_path, audio_to_save, sr, subtype='PCM_16')
             status_msgs.append(f"Generated: {file_name}")
+            logger.info(f"Saved variation to {file_path}")
         else:
             status_msgs.append(f"Failed: {file_name}")
+            logger.error(f"Generation failed for {file_name}")
     
+    progress(1.0, desc="Generation complete! Your variations are ready.")
     return get_variation_data(session_name), "\n".join(status_msgs)
 
 def create_ui():
@@ -248,13 +306,11 @@ def create_ui():
                             
                             with gr.Column(scale=2):
                                 gr.Markdown("#### Generated Variations")
-                                # Use gr.render to dynamically create audio players
                                 @gr.render(inputs=[variation_list])
                                 def render_variations(v_list):
                                     if not v_list:
                                         gr.Markdown("No variations generated yet.")
                                         return
-                                    # Group variations by stem
                                     for stem in STEM_NAMES:
                                         stem_lower = stem.lower()
                                         stem_vars = [v for v in v_list if stem_lower in os.path.basename(v).lower()]
@@ -264,7 +320,6 @@ def create_ui():
                                                     for v in stem_vars:
                                                         gr.Audio(value=v, label=os.path.basename(v), interactive=False)
                                     
-                                    # Show all variations in a separate section too
                                     with gr.Accordion("All Variations History", open=False):
                                         for v in v_list:
                                             gr.Audio(value=v, label=os.path.basename(v), interactive=False)
