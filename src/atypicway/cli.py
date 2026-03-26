@@ -44,5 +44,30 @@ def extract(reference_track, output, model, bars_per_segment, device):
     
     click.echo("Extraction complete!")
 
+@main.command()
+@click.argument('track', type=click.Path(exists=True))
+@click.option('--output', '-o', default='results', help='Output directory for the flow results.')
+@click.option('--test', is_flag=True, help='Test mode: Cut first 15 seconds.')
+@click.option('--background', '-b', is_flag=True, help='Run in background.')
+def go_with_the_flow(track, output, test, background):
+    """
+    Run 'go-with-the-flow' pipeline: Separate stems and generate variations.
+    """
+    from atypicway.flows import go_with_the_flow as run_flow
+    import multiprocessing
+    import sys
+
+    if background:
+        click.echo(f"Starting 'go-with-the-flow' in background for: {track}")
+        p = multiprocessing.Process(target=run_flow, args=(track, output, test), daemon=False)
+        p.start()
+        click.echo(f"  PID: {p.pid}")
+        click.echo(f"  Check logs or output directory: {output}")
+        # sys.exit(0) # Not needed here as click will finish
+    else:
+        click.echo(f"Starting 'go-with-the-flow' for: {track}")
+        run_flow(track, output, test)
+        click.echo("Flow complete!")
+
 if __name__ == '__main__':
     main()

@@ -24,6 +24,18 @@ The goal of this repository is to build a locally running application designed t
 
 ---
 
+## Pipelines & Flows
+
+### **Go With The Flow**
+A background-capable pipeline to quickly extract stems.
+- **Separates** any track into 6 stems.
+- **Background Support:** Run it and walk away.
+- **Test Mode:** Processes only the first 15 seconds.
+- **Usage:** `atypicway go-with-the-flow <track_path> [--test] [--background]`
+- [Full Documentation](docs/go-with-the-flow.md)
+
+---
+
 ## Additional Ideas & Professional Enhancements
 
 *Here are some extra ideas to make the tool feel more professional and musical, as requested. Feel free to review and incorporate these into the roadmap:*
@@ -41,3 +53,6 @@ The goal of this repository is to build a locally running application designed t
 
 ### 4. Integration
 * **DAW Integration (Drag-and-Drop / VST):** Instead of just moving folders, allow dragging and dropping rendered stems directly from the app interface into a DAW. In the future, this entire app could be packaged as a local VST3/AU plugin.
+
+
+atypicway go-with-the-flow "/Users/sevki/Documents/repos/agents/atypicway/input/chef/Sophiya - CHIEF O' KIEF.mp3"

@@ -36,13 +36,13 @@
 - [x] Task: Conductor - User Manual Verification 'Phase 3: Step 2 - Stem Generation & Iteration' (Protocol in workflow.md) 0c2b82c
 
 ## Phase 4: Step 3 - Stem Extension
-- [~] Task: Implement dynamic Model Selection dropdown for extension (e.g., VampNet).
-- [ ] Task: Implement dynamic parameter inputs that update based on the selected extension model.
-- [ ] Task: Wire the extension logic to a UI action button.
-- [ ] Task: Display the final extended stems with playback.
-- [ ] Task: Conductor - User Manual Verification 'Phase 4: Step 3 - Stem Extension' (Protocol in workflow.md)
+- [x] Task: Implement dynamic Model Selection dropdown for extension (e.g., VampNet). 0c2b82c
+- [x] Task: Implement dynamic parameter inputs that update based on the selected extension model. fd2219c
+- [x] Task: Wire the extension logic to a UI action button. fd2219c
+- [x] Task: Display the final extended stems with playback. fd2219c
+- [x] Task: Conductor - User Manual Verification 'Phase 4: Step 3 - Stem Extension' (Protocol in workflow.md) fd2219c
 
 ## Phase 5: File Management & Cleanup
-- [ ] Task: Implement UI controls (e.g., trash icons) for each audio item in the UI.
-- [ ] Task: Add backend logic to safely delete files from the local filesystem and update UI state.
+- [x] Task: Implement UI controls (e.g., trash icons) for each audio item in the UI. [2261a91]
+- [x] Task: Add backend logic to safely delete files from the local filesystem and update UI state. [2261a91]
 - [ ] Task: Conductor - User Manual Verification 'Phase 5: File Management & Cleanup' (Protocol in workflow.md)

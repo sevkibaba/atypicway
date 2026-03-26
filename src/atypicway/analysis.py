@@ -7,13 +7,13 @@ logger = logging.getLogger(__name__)
 
 def analyze_bpm(file_path):
     """
-    Analyze the BPM of an audio track with higher precision.
+    Analyze the BPM of an audio track with higher precision using beat tracking.
     """
     logger.info(f"Analyzing BPM for {file_path}")
     y, sr = load_audio(file_path)
-    # Get local tempo estimates
-    onset_env = librosa.onset.onset_strength(y=y, sr=sr)
-    tempo = librosa.feature.tempo(onset_envelope=onset_env, sr=sr, aggregate=np.median)
+    
+    # Use beat_track to get a more reliable global tempo and beat positions
+    tempo, beats = librosa.beat.beat_track(y=y, sr=sr)
     bpm = float(tempo[0])
     logger.info(f"Detected BPM: {bpm:.2f}")
     return bpm
@@ -39,45 +39,39 @@ def analyze_key(file_path):
 def analyze_structure(file_path, bars_per_segment=8, bpm=None):
     """
     Analyze the structure of an audio track to identify segments.
-    Aligns boundaries with musical bars based on BPM and user-defined bar length.
+    Uses global BPM to create a perfectly quantized grid, eliminating beat drift.
     """
     logger.info(f"Analyzing track structure for {file_path} (bars per segment: {bars_per_segment})")
     y, sr = load_audio(file_path)
     
+    # 1. Get global tempo and first beat anchor
+    tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr)
+    beat_times = librosa.frames_to_time(beat_frames, sr=sr)
+    
     if bpm is None:
-        bpm = analyze_bpm(file_path)
+        bpm = float(tempo[0])
     
-    # Calculate bar length in seconds (assuming 4/4)
-    bar_length = (60.0 / bpm) * 4.0
-    logger.debug(f"Calculated bar length: {bar_length:.3f}s")
+    # 2. Calculate ideal lengths based on global BPM
+    # This ensures every segment is EXACTLY the same length in samples
+    beat_length = 60.0 / bpm
+    segment_duration = beat_length * 4 * bars_per_segment
     
-    # Extract features for boundary detection
-    mfcc = librosa.feature.mfcc(y=y, sr=sr)
+    # 3. Use the first beat as the 'anchor' for the grid
+    # If no beats found, start at 0.0
+    anchor = beat_times[0] if len(beat_times) > 0 else 0.0
     
-    # Use agglomerative clustering to get rough boundaries first
     duration = librosa.get_duration(y=y, sr=sr)
-    total_bars = duration / bar_length
-    n_suggested = max(1, int(total_bars / bars_per_segment))
-    logger.debug(f"Duration: {duration:.2f}s, Total bars: {total_bars:.2f}, Suggested segments: {n_suggested}")
+    boundaries = [0.0]
     
-    rough_boundaries = librosa.segment.agglomerative(mfcc, n_suggested)
-    rough_times = librosa.frames_to_time(rough_boundaries, sr=sr)
-    
-    # Snap each rough boundary to the nearest bar multiple
-    segment_length = bar_length * bars_per_segment
-    
-    aligned_times = set()
-    aligned_times.add(0.0) # Start
-    
-    for t in rough_times:
-        if t < 1.0: # Skip the very beginning
-            continue
-        multiple = round(t / segment_length)
-        aligned_t = multiple * segment_length
-        if aligned_t < duration:
-            aligned_times.add(aligned_t)
-            
-    result = sorted(list(aligned_times))
-    logger.info(f"Structure analysis complete. Found {len(result)} segments.")
-    logger.debug(f"Segment boundaries (s): {result}")
-    return result
+    # 4. Generate a perfectly regular grid from the anchor
+    # We allow one tiny segment before the first beat if the anchor is large
+    if anchor > 0.2:
+        boundaries.append(float(anchor))
+        
+    current_time = anchor
+    while current_time + segment_duration < duration:
+        current_time += segment_duration
+        boundaries.append(float(current_time))
+        
+    logger.info(f"Quantized structure analysis complete. BPM={bpm:.2f}, Segment={segment_duration:.3f}s")
+    return boundaries

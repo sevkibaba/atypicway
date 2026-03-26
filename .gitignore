@@ -120,6 +120,7 @@ venv.bak/
 # Project-specific
 input/
 output/
+results/
 models/
 
 # Spyder project settings
